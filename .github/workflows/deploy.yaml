@@ -3,6 +3,8 @@ name: Deploy Astro to GitHub Pages
 on:
   push:
     branches: [ master ]
+  repository_dispatch:
+    types: [sanity_publish]
   workflow_dispatch:
 
 permissions:
