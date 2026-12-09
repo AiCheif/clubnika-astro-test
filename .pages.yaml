@@ -1,0 +1,9 @@
+content:
+  - name: announcement
+    label: Объявление на главной
+    type: file
+    path: src/data/announcement.json
+    fields:
+      - { name: enabled, label: Показывать на сайте, type: boolean }
+      - { name: title, label: Заголовок, type: string }
+      - { name: text, label: Текст, type: text }
