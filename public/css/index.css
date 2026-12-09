@@ -1,0 +1,1082 @@
+/* ==========================================================================
+   Стили главной страницы (css/index.css)
+   ========================================================================== */
+
+/* 2. Первый экран (Hero) */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+  grid-template-areas:
+    "heading heading"
+    "portrait copy";
+  align-items: center;
+  row-gap: 16px;
+  column-gap: 30px;
+  overflow: hidden;
+  margin-top: 14px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 95% 30%, var(--hero-glow) 0, transparent 55%),
+    linear-gradient(120deg, var(--hero-start), var(--hero-end) 70%);
+  border: 1px solid var(--gold);
+}
+.hero h1.hero-heading {
+  grid-area: heading;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 2px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.hero .photo-gallery {
+  grid-area: portrait;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  margin-top: 10px;
+}
+.hero .photo-visual {
+  width: min(100%, 390px);
+  flex: none;
+}
+.photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 36%;
+  transition: opacity .35s;
+}
+.photo-frame img.changing { opacity: 0; }
+.photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.photo-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  padding: 5px 8px;
+  background: #141015bb;
+  border-radius: 20px;
+  z-index: 2;
+}
+.photo-controls[hidden] { display: none; }
+.photo-controls button {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #fff;
+  background: transparent;
+  border-radius: 50%;
+  padding: 0;
+}
+.photo-controls button[aria-current="true"] { background: #fff; }
+
+.hero .hero-copy { grid-area: copy; min-width: 0; }
+.hero .hero-intro {
+  margin: 0 0 18px;
+  padding-left: 14px;
+  border-left: 2px solid var(--gold);
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--text);
+  max-width: 54ch;
+}
+.hero .hero-actions.hero-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.hero .hero-about .about-cta {
+  flex: 0 1 auto;
+  margin: 0;
+  background: var(--gold);
+  color: #301b12;
+  border-color: var(--gold);
+  font-weight: 800;
+  gap: 7px;
+  padding: 9px 15px;
+  min-height: 44px;
+}
+.hero .hero-about .about-cta:hover { filter: brightness(1.08); }
+
+/* Статистика в Hero (сетка 3 колонки задана в site-common.css) */
+.hero-stats {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0 18px;
+}
+.hero-stats > a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+.hero-stats > a:hover {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.hero-stats strong {
+  color: var(--gold);
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hero-stats span {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.35;
+}
+.hero .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hero .hero-stats a:last-child { grid-column: auto; }
+.hero-stats > a:has(.hero-platform-value) { justify-content: flex-start; }
+.hero-stats .hero-platform-value { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+.hero-stats .hero-platform-logo { display: block; width: 23px; height: 23px; flex: 0 0 23px; object-fit: contain; border-radius: 5px; }
+.hero-stats .hero-platform-value strong { white-space: nowrap; font-size: clamp(19px, 2.5vw, 28px); }
+.hero-stats .hero-platform-arrow { color: var(--gold); font-size: 15px; font-weight: 750; white-space: nowrap; }
+.hero-stats .hero-stat-icon { color: #fff; padding: 3px; background: #d83a69; border-radius: 5px; }
+.hero-stats > a:nth-child(2) .hero-stat-icon { background: #167f78; }
+
+/* 3. Пара блоков «ТВ-эфир + Мои песни» */
+.home-feature-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  margin: 14px 0;
+}
+.home-feature-pair #my-music {
+  margin: 0;
+  min-width: 0;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home-feature-pair #my-music .original-new-release { grid-column: 1 / -1; }
+
+/* 4. Карусель Shorts (#translations) */
+.shorts-section {
+  margin: 14px 0;
+  padding: clamp(16px, 3.3vw, 30px);
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.shorts-section .sectionhead { align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.shorts-section .sectionhead p { margin-top: 8px; max-width: 700px; }
+
+.shorts-carousel { position: relative; }
+.shorts-carousel-viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.shorts-carousel-viewport::-webkit-scrollbar { display: none; }
+.shorts-carousel-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(50% - 7px);
+  gap: 14px;
+}
+.short-slide-card {
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  transition: border-color .18s;
+}
+.short-slide-card:hover { border-color: var(--gold); }
+.short-slide-thumb {
+  position: relative;
+  display: block;
+  width: 112px;
+  aspect-ratio: 9 / 16;
+  max-height: 185px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #150c14;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--line));
+}
+.short-slide-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.short-slide-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: #e30026;
+  color: #fff;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.short-slide-badge.short-slide-badge-new {
+  background: #ffda7c;
+  color: #382008;
+  box-shadow: 0 2px 8px #0006;
+  white-space: nowrap;
+}
+.short-slide-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #000b;
+  color: #fff;
+  border: 1px solid #fff8;
+  font-size: 14px;
+  padding-left: 2px;
+}
+.short-slide-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.short-slide-title {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.short-slide-views { font-size: 14px; font-weight: 750; color: var(--gold); }
+.short-slide-extra { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.short-slide-extra:empty { display: none; }
+
+.shorts-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.shorts-footer small { color: var(--muted); font-size: 12px; }
+
+/* 5. Блок случайных сигн (#home-signs) */
+.home-signs-section {
+  margin: 14px 0;
+  padding: clamp(16px, 3.3vw, 30px);
+  background: var(--panel);
+}
+.home-signs-section .sectionhead { align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.home-signs-section .sectionhead p { margin-top: 8px; max-width: 64ch; }
+
+.home-signs-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  min-height: 40px;
+  font-size: 13.5px;
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--line));
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.home-signs-shuffle:hover {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border-color: var(--gold);
+}
+.home-signs-shuffle-icon {
+  display: inline-block;
+  transition: transform 360ms var(--ease-out, ease);
+}
+html.anim-ready:not([data-anim="off"]) .home-signs-shuffle.is-spinning .home-signs-shuffle-icon {
+  transform: rotate(360deg);
+}
+
+.home-signs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.home-sign-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--line));
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  transition: transform 180ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+@media (hover: hover) {
+  html.anim-ready:not([data-anim="off"]) .home-sign-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  }
+  html.anim-ready:not([data-anim="off"]) .home-sign-card:hover .home-sign-thumb img {
+    transform: scale(1.04);
+  }
+}
+html.anim-ready:not([data-anim="off"]) .home-sign-card:active {
+  transform: scale(0.972);
+  transition-duration: 100ms;
+}
+.home-sign-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 70%, var(--panel));
+}
+.home-sign-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 420ms var(--ease-out, ease);
+}
+.home-sign-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+}
+.home-sign-date { font-size: 13.5px; font-weight: 650; color: var(--gold); }
+.home-sign-arrow { font-size: 13px; color: var(--muted); flex: none; }
+
+.home-signs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.home-signs-footer small { color: var(--muted); font-size: 12.5px; }
+
+/* ==========================================================================
+   Адаптация главной страницы
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .home-feature-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 899px) {
+  .shorts-carousel-track { grid-auto-columns: 100%; }
+  .home-signs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+@media (max-width: 840px) {
+  .hero { gap: 22px; }
+}
+
+@media (min-width: 741px) and (max-width: 980px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+    grid-template-areas:
+      "heading heading"
+      "portrait intro"
+      "portrait actions"
+      "stats stats";
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+    row-gap: 14px;
+  }
+  .hero .hero-copy { display: contents; }
+  .hero .photo-gallery { margin-top: 0; align-self: start; }
+  .hero .hero-intro { grid-area: intro; margin: 0; }
+  .hero .hero-about { grid-area: actions; align-self: start; margin: 0; }
+  .hero .hero-stats { grid-area: stats; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  .hero .hero-stats a:last-child { grid-column: auto; }
+  .hero .viewer-quote { grid-column: 1 / -1; margin: 0; }
+  .hero .hero-copy > :is(.hero-intro, .hero-about, .hero-stats, .viewer-quote) { position: relative; z-index: 1; }
+}
+
+@media (max-width: 740px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "portrait"
+      "copy";
+    align-items: start;
+    margin-top: 12px;
+  }
+  .hero .photo-gallery { margin-top: 8px; }
+  .hero .photo-visual { width: min(100%, 300px); }
+
+  .home-feature-pair { gap: 12px; }
+  .shorts-section { margin-block: 12px; }
+  .shorts-footer .outline { width: 100%; }
+}
+
+@media (max-width: 520px) {
+  .short-slide-card { grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .short-slide-thumb { width: 92px; max-height: 155px; }
+  .short-slide-title { font-size: 14px; }
+
+  .home-signs-section { margin: 12px 0; }
+  .home-signs-grid { gap: 10px; }
+  .home-sign-info { padding: 9px 10px; }
+  .home-sign-date { font-size: 12.5px; }
+  .home-signs-footer .outline,
+  .home-signs-shuffle { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .hero-stats { gap: 8px; }
+  .hero-stats > a { padding: 10px; }
+  .hero-stats span { font-size: 12px; }
+  .hero-stats .hero-platform-value { gap: 4px; }
+  .hero-stats .hero-platform-logo { width: 18px; height: 18px; flex-basis: 18px; }
+  .hero-stats .hero-platform-value strong, .hero-stats #hero-views { font-size: clamp(15px, 4.7vw, 21px); }
+  .hero-stats .hero-platform-arrow { font-size: 12px; }
+}
+
+@media (max-width: 390px) {
+  .home-feature-pair #my-music .original-home-actions { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-frame img,
+  .shorts-carousel-viewport,
+  .short-slide-card { transition: none; scroll-behavior: auto; }
+}
+/* Парные ряды на главной (ПК) */
+.home-feature-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  margin: 14px 0;
+}
+
+/* Убираем дублирующиеся внешние отступы и защищаем сетку от распирания каруселью */
+.home-feature-pair > :is(.site-tv-card, .shorts-section, #my-music, .home-signs-section) {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* В половинной колонке на ПК 4 сигны лучше смотрятся сеткой 2×2, а не в 4 узких столбца */
+.home-feature-pair .home-signs-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* На планшетах и смартфонах — последовательно в одну колонку */
+@media (max-width: 960px) {
+  .home-feature-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 12px 0;
+  }
+}
+/* Один ролик в карусели Shorts + компактная навигация */
+#shorts-carousel .shorts-carousel-viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+#shorts-carousel .shorts-carousel-viewport::-webkit-scrollbar {
+  display: none;
+}
+#shorts-carousel .shorts-carousel-track {
+  display: flex;
+  gap: 0;
+}
+#shorts-carousel .short-slide-card {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
+  scroll-snap-align: start;
+}
+
+.shorts-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 45%, var(--panel));
+  flex-shrink: 0;
+}
+.shorts-nav[hidden] {
+  display: none;
+}
+.shorts-nav-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--gold);
+  font-size: 16px;
+  line-height: 1;
+  transition: background-color .16s ease, color .16s ease;
+}
+.shorts-nav-btn:hover {
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+}
+.shorts-nav-count {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  user-select: none;
+}
+
+/* Одна сигна в карточке */
+.home-feature-pair .home-signs-grid,
+#home-signs .home-signs-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+#home-signs .home-sign-thumb {
+  aspect-ratio: 16 / 10;
+  max-height: 250px;
+}
+#home-signs .home-sign-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* ==========================================================================
+   Парные ряды на главной (по 2 блока в ряд)
+   ========================================================================== */
+.home-feature-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 24px;
+}
+
+.home-feature-pair > section,
+.home-feature-pair > article,
+.home-feature-pair > div,
+.home-feature-pair #translations,
+.home-feature-pair #home-signs {
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .home-feature-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Правый блок верхнего ряда: «Песни без границ»
+   Слева — весь текст, справа — карусель по 1 ролику во всю высоту блока
+   ========================================================================== */
+.home-feature-pair #translations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(156px, 41%, 216px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "heading heading" "caption carousel" "action action";
+  gap: 16px;
+  align-items: stretch;
+}
+
+.home-feature-pair #translations .shorts-text-col {
+  display: contents;
+}
+
+.home-feature-pair #translations .sectionhead {
+  grid-area: heading;
+  margin: 0;
+}
+
+.home-feature-pair #translations .sectionhead h2 {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  margin: 2px 0 4px;
+}
+
+.home-feature-pair #translations .sectionhead p {
+  font-size: 0.88rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* Подпись и статистика текущего ролика слева */
+.home-feature-pair #translations .shorts-caption {
+  grid-area: caption;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-feature-pair #translations .shorts-active-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: none;
+  color: inherit;
+  transition: color 0.2s ease;
+}
+.home-video-platform{margin-top:10px}
+
+.home-feature-pair #translations .shorts-active-info[hidden] {
+  display: none;
+}
+
+.home-feature-pair #translations .shorts-active-info:hover {
+  color: var(--gold);
+}
+
+.home-feature-pair #translations .shorts-active-title {
+  font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+  line-height: 1.3;
+  min-height: 3.9em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.home-feature-pair #translations .shorts-active-meta {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 741px) {
+  .home-feature-pair #translations .shorts-active-meta:has(.shorts-stat-likes) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+#translations .shorts-feature-label {
+  align-self: flex-start;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#translations .shorts-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 0 9px 10px;
+  border-left: 2px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, transparent), transparent);
+}
+
+#translations .shorts-stat-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+#translations .shorts-stat strong {
+  color: var(--gold);
+  font-size: clamp(1.3rem, 2.4vw, 2rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#translations .shorts-stat-likes strong {
+  color: var(--text);
+}
+
+/* Нижняя часть левой колонки без лишнего разрыва */
+.home-feature-pair #translations .shorts-footer {
+  grid-area: action;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.home-feature-pair #translations .shorts-caption small {
+  display: block;
+  flex: none;
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* Правая колонка: карусель во всю высоту, строго 1 ролик на слайд */
+#translations #shorts-carousel {
+  grid-area: carousel;
+  position: relative;
+  height: 100%;
+  min-height: 240px;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+}
+
+#translations #shorts-carousel[hidden] {
+  display: none;
+}
+
+#translations #shorts-viewport {
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 14px;
+}
+
+#translations #shorts-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+#translations #shorts-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#translations #shorts-track .short-slide-card {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: block;
+  padding: 0;
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#translations #shorts-track .short-slide-thumb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+#translations #shorts-track .short-slide-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+#translations #shorts-track .short-slide-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+}
+
+#translations #shorts-track .short-slide-play {
+  position: absolute;
+  top: auto;
+  bottom: 12px;
+  right: 12px;
+  left: auto;
+  transform: none;
+  width: 42px;
+  height: 42px;
+  font-size: 1rem;
+  z-index: 2;
+}
+
+@media (max-width: 480px) {
+  .home-feature-pair #translations {
+    grid-template-columns: minmax(0, 1fr) 136px;
+    gap: 12px;
+  }
+
+  #translations #shorts-carousel {
+    min-height: 245px;
+  }
+}
+
+/* ==========================================================================
+   Правый блок нижнего ряда: «Сигны с эфиров» (по 1 сигне в карусели)
+   ========================================================================== */
+.home-feature-pair #home-signs {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-feature-pair #home-signs .sectionhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.home-feature-pair #home-signs .sectionhead h2 {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  margin: 2px 0 4px;
+}
+
+.home-feature-pair #home-signs .sectionhead p {
+  font-size: 0.88rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.home-feature-pair #home-signs .home-signs-shuffle {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#home-signs #home-signs-carousel {
+  flex: 1 1 auto;
+  min-height: 230px;
+  display: flex;
+}
+
+#home-signs #home-signs-viewport {
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 14px;
+}
+
+#home-signs #home-signs-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+#home-signs #home-signs-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#home-signs #home-signs-grid .home-sign-card {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#home-signs #home-signs-grid .home-sign-thumb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+#home-signs #home-signs-grid .home-sign-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+#home-signs #home-signs-grid .home-sign-info {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 12px 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 5, 7, 0) 0%,
+    rgba(10, 5, 7, 0.72) 50%,
+    rgba(10, 5, 7, 0.94) 100%
+  );
+  color: #fff;
+}
+
+.home-feature-pair #home-signs .home-signs-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+/* Общая система заголовков и действий четырёх карточек главной. */
+.home-feature-pair {
+  --home-card-padding: clamp(16px, 2.4vw, 24px);
+  --home-card-title: clamp(26px, 2.6vw, 28px);
+}
+
+.home-feature-pair > :is(.site-tv-card, #translations, #home-signs) {
+  padding: var(--home-card-padding);
+  gap: 16px;
+}
+
+.home-feature-pair .site-tv-card::before { content: none; display: none; }
+
+.home-feature-pair :is(.home-card-heading, .sectionhead, .original-studio-copy) .eyebrow {
+  font: 750 11px/1.4 var(--font-sans);
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+
+.home-feature-pair :is(.home-card-heading, #translations .sectionhead, #home-signs .sectionhead, #my-music .original-studio-copy) h2 {
+  font: 600 var(--home-card-title)/1.12 var(--font-serif);
+  margin: 8px 0;
+}
+
+.home-feature-pair :is(.home-card-heading, #translations .sectionhead, #home-signs .sectionhead, #my-music .original-studio-copy) p {
+  font: 400 14px/1.45 var(--font-sans);
+  color: var(--muted);
+  margin: 0;
+}
+
+.home-feature-pair #my-music .original-studio-header {
+  align-items: flex-start;
+  padding: var(--home-card-padding) 12px 30px var(--home-card-padding);
+}
+@media (max-width: 480px) {
+  .home-feature-pair #my-music .original-studio-header { padding: var(--home-card-padding) var(--home-card-padding) 8px; }
+  .home-feature-pair #my-music .original-studio-copy h2 { margin: 0; }
+  .home-feature-pair #my-music .original-studio-copy p { font-size: 13px; }
+}
+
+.home-feature-pair #my-music .original-studio-content {
+  padding: 0 var(--home-card-padding) var(--home-card-padding);
+}
+
+.home-feature-pair #home-signs .home-signs-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.home-feature-pair #home-signs .home-signs-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-feature-pair :is(.home-card-action, #my-music .original-home-actions .outline, #home-signs .home-signs-actions .outline) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--gold);
+  white-space: normal;
+}
+
+.home-feature-pair .home-card-action:hover,
+.home-feature-pair .site-tv-card:hover .home-card-action,
+.home-feature-pair #home-signs .home-signs-actions .outline:hover {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+@media (max-width: 420px) {
+  .home-feature-pair #home-signs .home-signs-actions { grid-template-columns: 1fr; }
+  .home-feature-pair #translations { gap: 12px; }
+}

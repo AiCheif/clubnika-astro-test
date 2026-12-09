@@ -1,16 +1,369 @@
 ---
+import Layout from '../layouts/Layout.astro';
 ---
+<Layout
+  title="Ника Моисеева — песни, каверы и музыкальные эфиры"
+  description="Сайт певицы Ники Моисеевой: авторские песни, русские версии мировых хитов, каверы, музыкальные эфиры и заказ песен."
+  ogTitle="Ника Моисеева — Музыка от души"
+  ogDescription="Авторские песни, музыкальные стримы и репертуар Ники Моисеевой. Выберите любимую песню и закажите её на эфире!"
+  page="index.html"
+>
+  <Fragment slot="head">
+    <link rel="stylesheet" href="/css/index.css?v=18">
+    <link rel="stylesheet" href="/css/site-video-player.css?v=6">
+    <script is:inline src="/js/site-video-player.js?v=6" defer></script>
+    <link rel="stylesheet" href="/css/site-premiere.css?v=16">
+    <link rel="stylesheet" href="/css/site-live-panel.css?v=12">
+    <script is:inline>if(location.hash==="#catalog")location.replace("songs.html");</script>
+    <script is:inline type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://aicheif.github.io/Clubnika/#website",
+          "url": "https://aicheif.github.io/Clubnika/",
+          "name": "Ника Моисеева",
+          "inLanguage": "ru",
+          "publisher": { "@id": "https://aicheif.github.io/Clubnika/#nika" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://aicheif.github.io/Clubnika/#nika",
+          "name": "Ника Моисеева",
+          "jobTitle": "Певица",
+          "url": "https://aicheif.github.io/Clubnika/about.html",
+          "image": "https://aicheif.github.io/Clubnika/img/photo_2026-11-22_14-20-12.jpg",
+          "sameAs": [
+            "https://www.youtube.com/@nikamoiseeva",
+            "https://music.yandex.ru/artist/21014825",
+            "https://open.spotify.com/artist/36Ra4YAbdNiQ66JSdsK7VB",
+            "https://music.apple.com/us/artist/1714333490",
+            "https://www.twitch.tv/nikaclub",
+            "https://t.me/nikamoiseeva"
+          ]
+        }
+      ]
+    }
+    </script>
+  </Fragment>
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+  <script is:inline src="/js/site-premiere.js?v=11"></script>
+  <script is:inline src="/js/site-live-panel.js?v=14" data-show-order></script>
+
+  <section class="hero">
+    <h1 class="eyebrow hero-heading">ПЕСНИ, КОТОРЫЕ МЫ ЛЮБИМ</h1>
+    <div class="photo-gallery">
+      <div class="photo-visual">
+        <div class="photo-frame">
+          <img id="hero-photo" src="/img/photo_2026-11-22_14-20-12.jpg" alt="Ника Моисеева в студии звукозаписи" width="1536" height="2048">
+          <div class="photo-controls" id="photo-controls" hidden aria-label="Выбор фотографии"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-copy">
+      <p class="hero-intro">Привет, я Ника! На моих музыкальных эфирах звучат любимые песни, душевные мелодии и мои авторские композиции. Мне нравится открывать знакомую музыку заново и делиться с вами новыми песнями. Здесь можно выбрать композицию для ближайшего эфира, спеть вместе со мной и просто провести вечер в тёплой компании. Буду рада видеть вас в нашей клубничной семье! 🍓</p>
+      <div class="hero-actions hero-about"><a class="outline about-cta" href="about.html">Узнать обо мне</a></div>
+      <div class="hero-stats" aria-label="Ника в цифрах">
+        <a href="songs.html"><span class="hero-platform-value"><svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><strong id="total" data-count="734">734</strong></span><span>Песни в репертуаре</span></a>
+        <a href="originals.html"><span class="hero-platform-value"><svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C11 2 5 7 6 16l-3 5M6 16c8 2 14-4 14-13ZM6 16 15 7M10 12l5 .5"/></svg><strong data-count="11">11</strong></span><span>Авторских песен </span></a>
+        <a href="videos.html" aria-label="Просмотры на YouTube"><span class="hero-platform-value"><svg class="hero-platform-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg><strong id="hero-views" data-count="auto">69,3 млн</strong></span><span>Просмотров</span></a>
+        <a href="https://music.yandex.ru/artist/21014825" target="_blank" rel="noopener" aria-label="21,3 тыс. слушателей в месяц на Яндекс Музыке (откроется в новой вкладке)"><span class="hero-platform-value"><img class="hero-platform-logo" src="https://www.google.com/s2/favicons?domain=music.yandex.ru&sz=64" alt="" width="23" height="23"><strong data-count="auto">21,3 тыс.</strong><span class="hero-platform-arrow" aria-hidden="true">↗</span></span><span>Слушателей в месяц</span></a>
+      </div>
+      <script is:inline src="/data/viewer-comments.js"></script>
+      <script is:inline src="/js/site-viewer-quotes.js" data-show-support></script>
+    </div>
+  </section>
+
+  <div class="home-feature-pair" data-reveal>
+    <script is:inline src="/js/site-tv-card.js?v=2"></script>
+
+    <section class="shorts-section" id="translations">
+      <div class="shorts-text-col">
+        <div class="sectionhead">
+          <div>
+            <div class="eyebrow">ПЕРЕВОДЫ И КАВЕРЫ</div>
+            <h2>Песни без границ</h2>
+            <p>Мировые хиты на русском и любимые песни в новом исполнении.</p>
+            <div class="home-platform-controls">
+              <span class="platform-switch-label">Смотреть на:</span>
+              <div class="home-video-platform platform-switch" role="group" aria-label="Смотреть на">
+                <button type="button" data-home-video-platform="youtube" aria-pressed="false">YouTube</button>
+                <button type="button" data-home-video-platform="vk" aria-pressed="false">VK Видео</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="shorts-caption">
+          <a class="shorts-active-info" id="shorts-active-info" href="videos.html" target="_blank" rel="noopener noreferrer" hidden>
+            <span class="shorts-feature-label" id="shorts-feature-label"></span>
+            <strong class="shorts-active-title" id="shorts-active-title"></strong>
+            <span class="shorts-active-meta" id="shorts-active-meta"></span>
+          </a>
+          <small id="shorts-updated">Просмотры по данным YouTube на 23 ноября 2026 г.</small>
+        </div>
+
+        <div class="shorts-footer">
+          <a class="outline home-card-action" href="videos.html">
+            <span>Все переводы и каверы →</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="shorts-carousel" id="shorts-carousel" aria-label="Карусель популярных музыкальных Shorts" hidden>
+        <div class="shorts-carousel-viewport" id="shorts-viewport" tabindex="0" role="region" aria-roledescription="carousel">
+          <div class="shorts-carousel-track" id="shorts-track"></div>
+        </div>
+      </div>
+
+      <script is:inline>
+      (() => {
+        const SUMMARY_URL = "./data/shorts-summary.json";
+        const MIN_YOUTUBE_VIEWS = 1000000;
+        const MIN_VK_VIEWS = 500000;
+        const SHORTS_DIR = "img/shorts";
+        const AUTOPLAY_MS = 5000;
+        const NEW_TOP_MS = 7 * 24 * 60 * 60 * 1000;
+        const STEP = 1;
+
+        const root = document.getElementById("shorts-carousel");
+        const track = document.getElementById("shorts-track");
+        const viewport = document.getElementById("shorts-viewport");
+        const activeBox = document.getElementById("shorts-active-info");
+        const activeTitle = document.getElementById("shorts-active-title");
+        const activeMeta = document.getElementById("shorts-active-meta");
+        const updatedLabel = document.getElementById("shorts-updated");
+        const initialUpdatedLabel = updatedLabel.textContent;
+        const featureLabel = document.getElementById("shorts-feature-label");
+        const platformButtons = [...document.querySelectorAll('[data-home-video-platform]')];
+        if (!root || !track || !viewport) return;
+
+        let items = [];
+        let activeIndex = 0;
+        let timer = null;
+        let captionAnimation = null;
+        let statsFrame = 0;
+        let loadToken = 0;
+        const reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
+        const isAnimDisabled = () =>
+          document.documentElement.dataset.anim === "off" ||
+          (!document.documentElement.dataset.anim && reducedQuery.matches);
+
+        function formatViews(num) {
+          const n = Number(num);
+          if (num == null || num === "" || !Number.isFinite(n) || n < 0) return "";
+          if (n >= 999500) return `${(n / 1000000).toFixed(1).replace(".", ",").replace(/,0$/, "")} млн`;
+          if (n >= 1000) return `${Math.round(n / 1000)} тыс.`;
+          return n.toLocaleString("ru-RU");
+        }
+
+        function animateStats() {
+          const counters = [...activeMeta.querySelectorAll("[data-short-count]")];
+          if (!counters.length || typeof requestAnimationFrame !== "function") return;
+          const formatStep = (value, target) => {
+            if (target >= 1000000 || value >= 999500) return `${(value / 1000000).toFixed(1).replace(".", ",").replace(/,0$/, "")} млн`;
+            if (target >= 1000) return `${Math.round(value / 1000)} тыс.`;
+            return Math.round(value).toLocaleString("ru-RU");
+          };
+          const startedAt = performance.now();
+          for (const el of counters) el.textContent = formatStep(0, Number(el.dataset.shortCount));
+          const step = now => {
+            const progress = isAnimDisabled() || document.hidden ? 1 : Math.min(1, (now - startedAt) / 850);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            for (const el of counters) {
+              const target = Number(el.dataset.shortCount);
+              el.textContent = progress < 1 ? formatStep(target * eased, target) : formatViews(target);
+            }
+            statsFrame = progress < 1 ? requestAnimationFrame(step) : 0;
+          };
+          statsFrame = requestAnimationFrame(step);
+        }
+
+        function resolveCover(item) {
+          if (typeof item.cover === "string" && item.cover.trim()) {
+            const clean = item.cover.trim().replace(/^\/+/, "");
+            return clean.startsWith(`${SHORTS_DIR}/`) ? clean : `${SHORTS_DIR}/${clean}`;
+          }
+          return item.thumbnail || (item.id ? `https://i.ytimg.com/vi/${encodeURIComponent(item.id)}/hqdefault.jpg` : "");
+        }
+
+        function getShortHref(item) {
+          return item.url || (item.id ? `https://www.youtube.com/shorts/${encodeURIComponent(item.id)}` : "videos.html");
+        }
+
+        function isNewTop(item) {
+          const age = Date.now() - Date.parse(item.top_added_at || "");
+          return age >= 0 && age < NEW_TOP_MS;
+        }
+
+        function esc(v) {
+          return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+          }[c]));
+        }
+
+        function updateActiveCaption(idx) {
+          const item = items[idx];
+          if (!item || !activeBox || !activeTitle || !activeMeta) return;
+          const animateCaption = !activeBox.hidden && !isAnimDisabled();
+          captionAnimation?.cancel();
+          cancelAnimationFrame(statsFrame);
+
+          activeBox.href = getShortHref(item);
+          activeBox.dataset.videoId = item.id || '';
+          activeBox.dataset.videoPlatform = item.platform === 'vk' ? 'vk' : 'youtube';
+          activeBox.dataset.videoType = 'short';
+          activeBox.dataset.videoPlayer = 'always';
+          activeBox.dataset.videoTitle = item.title || '';
+          activeTitle.textContent = item.title || "";
+          const collectedAt = new Date(item.collected_at || "");
+          updatedLabel.textContent = item.platform === 'vk' ? 'Просмотры по данным VK Видео' : item.views_catalog_date ? `Просмотры по данным YouTube на ${item.views_catalog_date}` : Number.isNaN(collectedAt.getTime()) ? initialUpdatedLabel :
+            `Просмотры по данным YouTube на ${collectedAt.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" })}`;
+          featureLabel.textContent = item.rank ? `★ Топ ${item.rank}` : "★ Популярное";
+
+          const metaParts = [];
+          const viewsText = formatViews(item.views ?? item.catalog_views);
+          if (viewsText) metaParts.push(`<span class="shorts-stat"><span class="shorts-stat-label">▷ Просмотры</span><strong data-short-count="${Number(item.views ?? item.catalog_views)}">${esc(viewsText)}</strong></span>`);
+          const likesText = formatViews(item.likes);
+          if (likesText && item.likes_catalog_date && item.likes_catalog_date !== item.views_catalog_date) {
+            updatedLabel.textContent += ` · Лайки — архив от ${item.likes_catalog_date}`;
+          }
+          if (likesText) metaParts.push(`<span class="shorts-stat shorts-stat-likes"><span class="shorts-stat-label">♥ Лайки</span><strong data-short-count="${Number(item.likes)}">${esc(likesText)}</strong></span>`);
+          activeMeta.innerHTML = metaParts.join("");
+          activeBox.hidden = false;
+          if (animateCaption) animateStats();
+          if (animateCaption && activeBox.animate) {
+            captionAnimation = activeBox.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+          }
+        }
+
+        function renderCards(data) {
+          items = Array.isArray(data) ? data.filter((x) => x && (x.title || x.id) && (x.platform === 'vk' ? Number(x.views ?? x.catalog_views) > MIN_VK_VIEWS : Number(x.views ?? x.catalog_views) >= MIN_YOUTUBE_VIEWS)) : [];
+          if (!items.length) {
+            root.hidden = true;
+            if (activeBox) activeBox.hidden = true;
+            return;
+          }
+
+          track.innerHTML = items.map((item, idx) => {
+            const href = getShortHref(item);
+            const cover = resolveCover(item);
+            const fallback = item.platform === 'vk' ? 'img/vk-clips-placeholder.svg' : item.id ? `https://i.ytimg.com/vi/${encodeURIComponent(item.id)}/hqdefault.jpg` : "";
+
+            return `
+              <a class="short-slide-card" data-spotlight href="${esc(href)}" data-video-id="${esc(item.id)}" data-video-platform="${item.platform === 'vk' ? 'vk' : 'youtube'}" data-video-type="short" data-video-player="always" data-video-title="${esc(item.title)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(item.title)}">
+                <span class="short-slide-thumb">
+                  ${cover ? `<img src="${esc(cover)}" ${fallback ? `data-fallback="${esc(fallback)}"` : ""} alt="${esc(item.title)}" loading="${idx === 0 ? "eager" : "lazy"}" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;this.removeAttribute('data-fallback');}">` : ""}
+                  <span class="short-slide-badge${isNewTop(item) ? ' short-slide-badge-new' : ''}">${isNewTop(item) ? 'Впервые в топе' : item.platform === 'vk' ? 'VK Клипы' : 'Shorts'}</span>
+                  <span class="short-slide-play" aria-hidden="true">▶</span>
+                </span>
+              </a>
+            `;
+          }).join("");
+
+          activeIndex = 0;
+          viewport.scrollLeft = 0;
+          updateActiveCaption(0);
+          root.hidden = false;
+          window.ClubnikaAnim?.refresh?.();
+        }
+
+        function stepTo(targetIdx, smooth = true) {
+          if (items.length <= 1) return;
+          const nextIndex = ((targetIdx % items.length) + items.length) % items.length;
+          const cardEl = track.children[nextIndex];
+          if (cardEl) {
+            viewport.scrollTo({
+              left: cardEl.offsetLeft - track.offsetLeft,
+              behavior: smooth && !isAnimDisabled() && Math.abs(nextIndex - activeIndex) === 1 ? "smooth" : "auto"
+            });
+          }
+        }
+
+        function stopAutoplay() {
+          clearInterval(timer);
+          timer = null;
+        }
+
+        function startAutoplay() {
+          stopAutoplay();
+          if (isAnimDisabled() || document.hidden || items.length <= 1) return;
+          timer = setInterval(() => { if (!document.querySelector('.video-modal[open]')) stepTo(activeIndex + STEP, true); }, AUTOPLAY_MS);
+        }
+
+        for (const el of [viewport, activeBox].filter(Boolean)) {
+          el.addEventListener("mouseenter", stopAutoplay);
+          el.addEventListener("mouseleave", startAutoplay);
+          el.addEventListener("focusin", stopAutoplay);
+          el.addEventListener("focusout", startAutoplay);
+        }
+        document.addEventListener("visibilitychange", () => (document.hidden ? stopAutoplay() : startAutoplay()));
+        document.addEventListener("clubnika:animchange", () => (isAnimDisabled() ? stopAutoplay() : startAutoplay()));
+        reducedQuery.addEventListener?.("change", () => (isAnimDisabled() ? stopAutoplay() : startAutoplay()));
+
+        viewport.addEventListener("scroll", () => {
+          const slideWidth = viewport.clientWidth;
+          if (slideWidth > 0 && items.length) {
+            const idx = Math.min(items.length - 1, Math.max(0, Math.round(viewport.scrollLeft / slideWidth)));
+            if (idx !== activeIndex) {
+              activeIndex = idx;
+              updateActiveCaption(idx);
+            }
+          }
+        }, { passive: true });
+
+        async function loadTop() {
+          const token = ++loadToken;
+          const vk = window.NikaVideoPreference?.get() === 'vk';
+          const selected = vk ? 'vk' : 'youtube';
+          platformButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.homeVideoPlatform===selected)));
+          const picker = document.getElementById('video-platform-picker');
+          if(picker)picker.value=selected;
+          stopAutoplay();
+          try {
+            let rows;
+            if(vk){
+              rows=(await window.NikaVideoPreference.loadVkClips()).filter(entry=>entry.views>MIN_VK_VIEWS)
+                .sort((a,b)=>b.views-a.views).map((x,i)=>({...x,rank:i+1}));
+            }else{
+              const response=await fetch(SUMMARY_URL,{cache:'no-store'});
+              if(!response.ok)throw new Error('Top catalog unavailable');
+              rows=await response.json();
+            }
+            const titles = await fetch('./data/shorts-titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+            if(token!==loadToken)return;
+            renderCards(Array.isArray(rows)?rows.map(item=>({...item,title:typeof titles?.[item.id]==='string'&&titles[item.id].trim()?titles[item.id].trim():item.title})):rows);
+            startAutoplay();
+          } catch {
+            if(token!==loadToken)return;
+            root.hidden=true;
+            if(activeBox)activeBox.hidden=true;
+          }
+        }
+        document.addEventListener('clubnika:video-platform-change',loadTop);
+        platformButtons.forEach(button=>button.addEventListener('click',()=>window.NikaVideoPreference?.set(button.dataset.homeVideoPlatform)));
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTop,{once:true});else loadTop();
+      })();
+      </script>
+    </section>
+  </div>
+
+  <div class="home-feature-pair" data-reveal>
+    <script is:inline src="/js/site-original-songs.js?v=4"></script>
+    <script is:inline src="/data/signs-data.js"></script>
+    <script is:inline src="/data/signs-albums.js"></script>
+    <script is:inline src="/js/site-home-signs.js?v=3"></script>
+  </div>
+
+  <script is:inline>
+  (()=>{const photos=[{src:'img/photo_2026-11-22_14-20-12.jpg',alt:'Ника Моисеева в студии звукозаписи'},{src:'img/photo_2026-11-22_14-26-13.jpg',alt:'Ника Моисеева — фото с музыкального мероприятия'},{src:'img/photo_2026-11-22_14-26-16.jpg',alt:'Ника Моисеева — фото с музыкального мероприятия'},{src:'img/news/yt-post-2026-10-20.webp',alt:'Ника Моисеева'}, {src:'img/news/yt-post-2026-09-11.webp',alt:'Ника Моисеева'}];const image=document.getElementById('hero-photo'),controls=document.getElementById('photo-controls');if(photos.length<2)return;let index=0,timer=null,transition=null,request=0;const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)');const isAnimOff=()=>document.documentElement.dataset.anim==='off'||(!document.documentElement.dataset.anim&&reducedQuery.matches);const buttons=photos.map((photo,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Фото '+(i+1));b.setAttribute('aria-current',String(i===0));b.addEventListener('click',()=>{show(i);restart()});controls.append(b);return b});controls.hidden=false;function show(i){const token=++request;clearTimeout(transition);image.classList.remove('changing');const next=new Image();next.onload=()=>{if(token!==request)return;function apply(){if(token!==request)return;index=i;image.src=photos[i].src;image.alt=photos[i].alt;image.classList.remove('changing');buttons.forEach((b,j)=>b.setAttribute('aria-current',String(j===i)))}if(isAnimOff()){apply();return}image.classList.add('changing');transition=setTimeout(apply,350)};next.onerror=()=>{if(token===request){image.classList.remove('changing');index=i}};next.src=photos[i].src}function restart(){clearInterval(timer);if(!isAnimOff()&&!document.hidden)timer=setInterval(()=>show((index+1)%photos.length),6500)}document.addEventListener('visibilitychange',restart);document.addEventListener('clubnika:animchange',restart);restart()})();
+  </script>
+
+  <script is:inline>
+  const moreMenus=[...document.querySelectorAll('.more-links')];
+  document.addEventListener('click',e=>{for(const menu of moreMenus)if(menu.open&&(!menu.contains(e.target)||e.target.closest('.more-panel a')))menu.open=false});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const opened=moreMenus.find(m=>m.open);moreMenus.forEach(m=>m.open=false);if(opened)opened.querySelector('summary').focus()}});
+  for(const menu of moreMenus)menu.addEventListener('toggle',()=>{if(menu.open)for(const other of moreMenus)if(other!==menu)other.open=false});
+  </script>
+</Layout>

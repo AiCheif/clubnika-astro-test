@@ -1,0 +1,261 @@
+/* Страница новостей и виджетов ВКонтакте / YouTube */
+.news-page main > .news-section {
+  margin: 14px 0;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.news-section .sectionhead {
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.news-section h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(32px, 4.2vw, 46px);
+  line-height: 1.08;
+  margin: 6px 0 10px;
+  color: var(--text);
+}
+
+.news-status {
+  padding: 28px 18px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.news-channel-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.news-channel-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 50%, var(--panel));
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.news-channel-card:hover,
+.news-channel-card:focus-visible { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 9%, var(--panel)); }
+.news-channel-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.news-channel-icon { flex: 0 0 36px; }
+.news-channel-icon svg { display: block; width: 36px; height: 36px; }
+.news-channel-copy { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.news-channel-copy strong { font-size: 17px; color: var(--text); }
+.news-channel-copy > span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.news-channel-copy .news-channel-action { color: var(--gold); font-weight: 700; margin-top: 3px; }
+
+@media (max-width: 600px) {
+  .news-channel-links { gap: 8px; margin-bottom: 16px; }
+  .news-channel-card { flex-direction: column; gap: 8px; padding: 10px; }
+  .news-channel-icon { flex: 0 0 28px; }
+  .news-channel-icon svg { width: 28px; height: 28px; }
+  .news-channel-copy strong { font-size: 15px; }
+  .news-channel-copy > span { font-size: 12px; overflow-wrap: anywhere; }
+}
+
+.news-status[hidden] {
+  display: none;
+}
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.news-grid[hidden] {
+  display: none;
+}
+
+.news-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 55%, var(--panel));
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.news-card:hover {
+  border-color: var(--gold);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+.news-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.news-card-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.news-card-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.news-card-date {
+  display: none;
+}
+
+.news-card--statistics { border-color: var(--gold); }
+.news-card--statistics .news-card-head { flex-wrap: wrap; }
+.news-card--statistics time { color: var(--muted); font-size: 13px; }
+.news-card--statistics .news-card-title,
+.news-card--statistics p { margin: 0; overflow-wrap: anywhere; }
+.news-card--statistics p { line-height: 1.55; }
+.news-stat-link { color: var(--gold); font-weight: 700; align-self: flex-start; }
+
+.news-card--signs .news-card-head { flex-wrap: wrap; }
+.news-card--signs time { color: var(--muted); font-size: 13px; }
+.news-card--signs .news-card-title { margin: 0; }
+.news-sign-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: var(--text); text-align: center; }
+.news-sign-stage img { display: block; width: min(220px, 85%); max-height: 220px; object-fit: cover; border-radius: 12px; }
+.news-sign-stage span { color: var(--muted); font-size: 13px; }
+.news-sign-stage strong { color: var(--gold); }
+.news-sign-stage:hover strong { text-decoration: underline; }
+
+/* Контейнер под виджет ВК (временно не используется) */
+.news-widget-frame {
+  position: relative;
+  width: 100%;
+  min-height: 380px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  color: #222222;
+}
+
+.news-widget-frame > div {
+  width: 100% !important;
+}
+
+.news-widget-frame iframe {
+  display: block;
+  width: 100% !important;
+  max-width: 100%;
+  border: 0;
+}
+
+.news-widget-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 380px;
+  padding: 20px;
+  text-align: center;
+  color: #555;
+  font-size: 14px;
+}
+
+/* Сцена для записи YouTube: маленький размер фото без рамки */
+.news-yt-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-decoration: none;
+}
+
+.news-yt-thumb {
+  display: block;
+  width: min(220px, 68%);
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 0;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .42);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.news-yt-stage:hover .news-yt-thumb {
+  transform: scale(1.03);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .5);
+}
+
+.news-yt-caption {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.news-card-footer,
+.news-card-link {
+  display: none;
+}
+
+.news-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.news-more-wrap[hidden] {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .news-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .news-widget-frame,
+  .news-widget-placeholder {
+    min-height: 280px;
+  }
+}
+
+@media (max-width: 740px) {
+  .news-page main > .news-section {
+    margin: 12px 0;
+    padding: 14px;
+  }
+
+  .news-card {
+    padding: 10px;
+  }
+}

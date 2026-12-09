@@ -1,0 +1,74 @@
+{
+  "enabled": true,
+  "showAfterScroll": 0,
+  "autoCloseMs": 10000,
+  "label": "Меню Клубнички",
+  "mascots": [
+  {
+    "id": "default",
+    "name": "Казачёк",
+    "image": "mascots/cossack/idle.png",
+    "animations": {
+      "idle": "mascots/cossack/idle.webm",
+      "greeting": "mascots/cossack/greeting.webm",
+      "invite": "mascots/cossack/invite.webm",
+      "salute": "mascots/cossack/salute.webm",
+      "wink": "mascots/cossack/wink.webm",
+      "thumbs-up": "mascots/cossack/thumbs-up.webm",
+      "theme-change": "mascots/cossack/theme-change.webm",
+      "check-time": "mascots/cossack/check-time.webm",
+      "admire": "mascots/cossack/admire.webm",
+      "applause": "mascots/cossack/applause.webm",
+      "watch-shorts": "mascots/cossack/watch-shorts.webm",
+      "sing": "mascots/cossack/sing.webm"
+    },
+    "alt": "Казачёк"
+  },
+  {
+    "id": "second",
+    "name": "Красавица",
+    "image": "mascots/beauty/idle.png",
+    "animations": {
+      "idle": "mascots/beauty/idle.webm",
+      "greeting": "mascots/beauty/greeting.webm",
+      "invite": "mascots/beauty/invite.webm",
+      "salute": "mascots/beauty/salute.webm",
+      "wink": "mascots/beauty/wink.webm",
+      "thumbs-up": "mascots/beauty/thumbs-up.webm",
+      "theme-change": "mascots/beauty/theme-change.webm",
+      "check-time": "mascots/beauty/check-time.webm",
+      "admire": "mascots/beauty/admire.webm",
+      "applause": "mascots/beauty/applause.webm",
+      "watch-shorts": "mascots/beauty/watch-shorts.webm",
+      "sing": "mascots/beauty/sing.webm"
+    },
+    "alt": "Красавица"
+  }
+],
+    
+  "items": [
+    {
+      "enabled": true,
+      "title": "Заказать песню",
+      "subtitle": "Выбрать из репертуара",
+      "href": "songs.html",
+      "icon": "🎵"
+    },
+    {
+      "enabled": true,
+      "title": "Оставить комментарий",
+      "subtitle": "Написать доброе слово",
+      "href": "support.html",
+      "anchorOnPage": "#comment-section",
+      "icon": "💌"
+    },
+    {
+      "enabled": true,
+      "title": "✦ Премьера",
+      "subtitle": "Узнать о премьере",
+      "href": "release.html",
+      "badge": "Скоро",
+      "icon": "🍓"
+    }
+  ]
+}

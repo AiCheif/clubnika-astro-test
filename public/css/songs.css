@@ -1,0 +1,1148 @@
+/* ==========================================================================
+   Стили страницы заказа песен (css/songs.css)
+   Общие стили шапки, подвала и базовых кнопок наследуются из site-common.css
+   ========================================================================== */
+
+/* 1. Секция каталога */
+#catalog {
+  margin: 18px 0 35px;
+  padding: clamp(12px, 2.4vw, 26px);
+  border: 1px solid color-mix(in srgb, var(--gold) 56%, var(--line));
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px #0003, inset 0 0 0 4px color-mix(in srgb, var(--gold) 6%, transparent);
+  scroll-margin-top: 24px;
+}
+
+#catalog .sectionhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+#catalog .sectionhead h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: -0.8px;
+  line-height: 1.13;
+  margin: 0;
+  color: var(--text);
+}
+
+#catalog .catalog-intro {
+  margin-top: 6px;
+}
+
+#catalog .random-mobile-btn {
+  display: none;
+}
+
+/* 2. Поиск, случайный выбор и кнопка фильтров */
+#catalog .controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+  scroll-margin-top: 8px;
+}
+
+#catalog .search-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: -4px;
+}
+
+#catalog .control-label {
+  display: block;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0;
+}
+
+#catalog .search-label-row #count {
+  margin-left: auto;
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+#catalog .catalog-search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+#catalog label.search {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+#catalog label.search:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+#catalog label.search .catalog-search-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  flex: 0 0 22px;
+}
+
+#catalog .catalog-search-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+#catalog label.search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 14px 0;
+  font-size: 16px;
+  outline: none;
+}
+
+#catalog label.search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+#catalog label.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+#catalog label.search button {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  padding: 4px;
+}
+
+#catalog #random {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  width: 52px;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+  color: var(--gold);
+}
+
+#catalog #random:hover {
+  background: color-mix(in srgb, var(--gold) 25%, var(--panel));
+}
+
+#catalog #random svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+#catalog #filters-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#catalog #filters-toggle:hover,
+#catalog #filters-toggle[aria-expanded="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+}
+
+#catalog .catalog-settings-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--gold);
+}
+
+#catalog .filters-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#catalog .filters-badge[hidden] {
+  display: none;
+}
+
+/* Активные теги фильтров под строкой поиска */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.active-filters[hidden] {
+  display: none;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 14%, var(--panel));
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.filter-chip:hover {
+  background: color-mix(in srgb, var(--gold) 24%, var(--panel));
+}
+
+.filter-chip-x {
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.filter-chip-clear {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.filter-chip-clear:hover {
+  color: var(--gold);
+}
+
+/* 3. Панель фильтров и сортировки */
+.catalog-filters {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 52%, var(--panel));
+}
+
+.catalog-filters[hidden] {
+  display: none;
+}
+
+.filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters-title {
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.filters-reset-all {
+  min-height: 32px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.filters-reset-all[hidden] {
+  display: none;
+}
+
+.filter-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filter-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.filter-group-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0;
+}
+
+.artist-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.artist-total {
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.artist-clear-inline {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.artist-clear-inline[hidden] {
+  display: none;
+}
+
+#catalog label.search.artist-search {
+  border-color: var(--line);
+  padding: 0 11px;
+  gap: 8px;
+}
+
+#catalog label.search.artist-search:focus-within {
+  border-color: var(--gold);
+}
+
+#catalog label.search.artist-search input {
+  padding: 10px 0;
+  font-size: 15px;
+}
+
+.artist-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.artist-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.artist-list button:hover,
+.artist-list button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--panel) 78%, var(--gold));
+}
+
+.artist-list button span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
+}
+
+.artist-list .artist-empty {
+  grid-column: 1 / -1;
+  font-size: 13.5px;
+  padding: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.category-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.category-buttons .outline {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 6px 12px;
+}
+
+.category-buttons button[aria-pressed="true"],
+.sort-buttons button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--panel) 80%, var(--gold));
+  border-color: var(--gold);
+  color: var(--text);
+}
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.sort-buttons {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.sort-buttons .outline {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 12px;
+}
+
+/* 4. Список песен и пагинация */
+.songlist {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.song {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1.2fr) minmax(0, 0.9fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  min-height: 69px;
+  cursor: pointer;
+}
+
+.song + .song {
+  border-top: 1px solid var(--line);
+}
+
+.song:hover {
+  background: color-mix(in srgb, var(--panel) 90%, var(--pink));
+}
+
+.song .icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  background: color-mix(in srgb, var(--panel) 83%, var(--pink));
+  color: var(--pink);
+  font-size: 23px;
+}
+
+.song .title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.artist {
+  font-size: 15px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--gold);
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.orderbtn {
+  border-radius: 8px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 14px;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+#catalog #songs .orderbtn {
+  background: var(--gold);
+  border: 1px solid var(--gold);
+  color: var(--bg);
+  font-weight: 750;
+}
+
+#catalog #songs .orderbtn:hover {
+  filter: brightness(1.08);
+}
+
+.empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty p {
+  margin: 0 auto 14px;
+  font-size: 15px;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.empty-actions .outline {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.pages {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 20px 0 0;
+}
+
+.pages button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  min-width: 40px;
+  padding: 9px;
+}
+
+.pages button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pages .current {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: var(--accent-ink);
+}
+
+/* 5. Спойлер «Условия заказа песен» */
+main > details.order-prices {
+  margin: 18px 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gold) 56%, var(--line));
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px #0003, inset 0 0 0 4px color-mix(in srgb, var(--gold) 6%, transparent);
+  overflow: hidden;
+}
+
+main > details.order-prices > .order-prices-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text);
+  font-size: clamp(18px, 3vw, 23px);
+  font-weight: 650;
+}
+
+main > details.order-prices > .order-prices-summary::-webkit-details-marker {
+  display: none;
+}
+
+main > details.order-prices > .order-prices-summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  transform: rotate(45deg);
+  margin-right: 4px;
+  transition: transform 0.2s;
+}
+
+main > details.order-prices[open] > .order-prices-summary::after {
+  transform: rotate(225deg);
+}
+
+main > details.order-prices > .order-prices-summary:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: -3px;
+}
+
+main > details.order-prices > .order-prices-body {
+  padding: 4px clamp(15px, 2.5vw, 24px) clamp(16px, 2.5vw, 24px);
+}
+
+.price-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.price-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+
+.price-card.priority {
+  border-color: var(--gold);
+}
+
+.price-card strong {
+  font-size: clamp(23px, 3vw, 30px);
+  color: var(--gold);
+  line-height: 1.2;
+}
+
+.price-card b {
+  font-size: 15px;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.price-card small {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.sign-explainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.sign-explainer p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: none;
+}
+
+.sign-explainer .outline {
+  min-height: 40px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.order-prices .order-note,
+#order .order-note {
+  max-width: none;
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* 6. Модальное окно заказа песни */
+dialog#order {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--text);
+  width: min(540px, calc(100% - 26px));
+  max-height: calc(100% - 24px);
+  padding: 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 100px #0008;
+}
+
+dialog#order::backdrop {
+  background: #100b108e;
+  backdrop-filter: blur(5px);
+}
+
+dialog#order .close {
+  position: absolute;
+  right: 15px;
+  top: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 30px;
+}
+
+dialog#order .modalicon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 83%, var(--pink));
+  color: var(--pink);
+  font-size: 28px;
+}
+
+dialog#order h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(28px, 4vw, 40px);
+  letter-spacing: -0.6px;
+  line-height: 1.13;
+  margin-top: 9px;
+}
+
+.order-artist-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.order-artist-link[hidden] {
+  display: none;
+}
+
+#order .random-choice-heading {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--gold);
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 800;
+  text-align: center;
+}
+
+#order .random-choice-heading svg {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+
+#order.random-choice .random-choice-heading {
+  display: flex;
+}
+
+#order.random-choice .modalicon,
+#order.random-choice > .eyebrow {
+  display: none;
+}
+
+.message {
+  margin-top: 20px;
+}
+
+.message label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.message > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0 8px 0 12px;
+  border-radius: 10px;
+  margin-top: 7px;
+}
+
+.message input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 15px 0;
+  outline: none;
+}
+
+.message .outline {
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 35px;
+}
+
+.help {
+  font-size: 14px;
+  margin: 14px 0 20px;
+}
+
+.pay {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 750;
+  padding: 13px 16px;
+  border-radius: 10px;
+  margin-top: 10px;
+  color: #fff;
+}
+
+.pay:hover {
+  filter: brightness(1.18);
+}
+
+.pay span {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.pay.da {
+  background: #d76a24;
+}
+
+.pay.dp {
+  background: #337b64;
+}
+
+.pay.ds {
+  background: #6543aa;
+}
+
+#order .modal-prices {
+  margin: 16px 0;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.modal-prices h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--gold);
+}
+
+.modal-prices dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 12px;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.modal-prices dt {
+  font-weight: 750;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.modal-prices dd {
+  margin: 0;
+  color: var(--text);
+}
+
+#notice {
+  font-size: 14px;
+  color: var(--gold);
+  min-height: 20px;
+  margin-top: 12px;
+}
+
+/* 7. Адаптация под мобильные экраны */
+@media (max-width: 740px) {
+  #catalog,
+  main > details.order-prices {
+    border-radius: 16px;
+  }
+
+  #catalog {
+    margin: 10px 0 24px;
+    padding: 12px;
+  }
+
+  #catalog .sectionhead {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  /* На мобильном «Случайная песня» переезжает в шапку, а в строке поиска остаётся кнопка фильтров */
+  #catalog #random {
+    display: none;
+  }
+
+  #catalog .random-mobile-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+    color: var(--gold);
+    font-size: 13.5px;
+  }
+
+  #catalog .random-mobile-btn svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  #catalog .controls {
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+
+  #catalog label.search {
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  #catalog label.search input {
+    padding: 11px 0;
+  }
+
+  #catalog #filters-toggle {
+    flex: 0 0 46px;
+    width: 46px;
+    min-height: 46px;
+    padding: 0;
+  }
+
+  #catalog .filters-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #catalog .filters-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+
+  .catalog-filters {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .artist-list {
+    grid-template-columns: 1fr;
+    max-height: 155px;
+  }
+
+  /* Компактная строка песни без левой декоративной иконки */
+  .song {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding: 9px 12px;
+    min-height: 52px;
+  }
+
+  .song .icon {
+    display: none;
+  }
+
+  .song .title {
+    grid-column: 1;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .song .artist {
+    grid-column: 1;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .song .orderbtn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding: 6px 11px;
+    min-height: 34px;
+    font-size: 13px;
+  }
+
+  .badge {
+    margin: 0 0 0 5px;
+  }
+
+  /* Скрываем маскота при открытой клавиатуре, чтобы не перекрывал кнопки заказа */
+  body:has(#catalog input:focus) #mascot-dock,
+  body:has(#catalog input:focus) .comment-float {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  dialog#order {
+    padding: 23px;
+  }
+}
+
+@media (max-width: 540px) {
+  main > details.order-prices > .order-prices-summary {
+    padding: 13px 15px;
+  }
+
+  main > details.order-prices > .order-prices-body {
+    padding: 0 15px 15px;
+  }
+
+  .price-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .price-card {
+    display: grid;
+    grid-template-columns: minmax(100px, auto) 1fr;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 2px 10px;
+  }
+
+  .price-card strong {
+    grid-row: span 2;
+    font-size: 22px;
+  }
+
+  .price-card b {
+    font-size: 14px;
+  }
+
+  .price-card small {
+    font-size: 13px;
+  }
+
+  #order .modal-prices {
+    padding: 10px;
+  }
+
+  .modal-prices dl {
+    gap: 6px 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sign-explainer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sign-explainer .outline {
+    text-align: center;
+  }
+
+  .sort-control {
+    align-items: stretch;
+  }
+
+  .sort-buttons {
+    width: 100%;
+  }
+
+  .sort-buttons button {
+    flex: 1 1 0;
+  }
+
+  .category-buttons button {
+    flex: 1 1 auto;
+  }
+}
+#catalog #random,
+#catalog .random-mobile-btn,
+#catalog .empty-actions button:last-child {
+  display: none !important;
+}

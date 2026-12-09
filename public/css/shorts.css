@@ -1,0 +1,392 @@
+/* Базовые элементы управления и модального окна страницы видео */
+.shorts-page .search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 14px;
+  min-width: 0;
+}
+.shorts-page .search span {
+  font-size: 24px;
+  color: var(--pink);
+  line-height: 1;
+  flex: none;
+}
+.shorts-page .search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 10px 0;
+  outline: none;
+}
+.shorts-page .search input::-webkit-search-cancel-button {
+  display: none;
+}
+.shorts-page .search:focus-within {
+  border-color: var(--pink);
+}
+.shorts-page select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+.shorts-page .filters {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.shorts-page .filters button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.shorts-page .filters button:hover,
+.shorts-page .filters .active {
+  color: var(--text);
+  background: #432736;
+  background: color-mix(in srgb, var(--panel) 72%, var(--pink));
+  border-color: var(--pink);
+}
+.shorts-page .outline {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  font-weight: 650;
+  background: transparent;
+  color: var(--text);
+  min-height: 38px;
+}
+.shorts-page .outline:hover {
+  background: color-mix(in srgb, var(--panel) 75%, var(--pink));
+  border-color: var(--pink);
+}
+
+/* Песни без границ (общие стили для главной и страницы видео) */
+.shorts-section {
+  margin: 28px 0;
+  padding: clamp(16px, 3.3vw, 30px);
+  border: 1px solid color-mix(in srgb, var(--gold) 56%, var(--line));
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px #0003;
+}
+.shorts-section .sectionhead {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.shorts-section .sectionhead p {
+  margin-top: 8px;
+  max-width: 700px;
+}
+.shorts-total {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.shorts-total strong {
+  font-size: clamp(28px, 4vw, 40px);
+  color: var(--gold);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.shorts-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.short-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  transition: border-color .2s;
+}
+.short-card:hover {
+  border-color: var(--gold);
+}
+.short-card-with-info{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.short-card-with-info .short-card{border:0;border-radius:0;flex:1}
+.short-song-info{display:block;padding:9px 11px;color:var(--gold);font-size:13px;font-weight:700;border-top:1px solid var(--line);text-align:center}
+.short-song-info:hover{text-decoration:underline}
+.short-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 9 / 16;
+  max-height: 380px;
+  background: #150c14;
+  overflow: hidden;
+}
+.short-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.short-preview .short-play {
+  display: none;
+}
+.short-preview .short-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #e30026;
+  color: #fff;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.short-card[data-video-platform="vk"] .short-badge{background:#0077ff;color:#fff}
+.short-skeleton{pointer-events:none;opacity:.65}
+.short-skeleton .short-preview,.short-skeleton .short-copy{background:color-mix(in srgb,var(--line) 45%,var(--panel))}
+.short-skeleton .short-copy{min-height:64px}
+.short-copy {
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+}
+.short-copy strong {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.short-category {
+  justify-self: start;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.short-copy .short-category:not(:first-child) {
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.short-views {
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 750;
+}
+.shorts-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.shorts-footer small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 740px) {
+  .shorts-grid {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(184px, 66%);
+    grid-template-columns: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+  }
+  .short-card {
+    scroll-snap-align: start;
+  }
+  .short-preview {
+    max-height: 340px;
+  }
+  .shorts-footer .outline {
+    width: 100%;
+  }
+}
+
+/* Страница видео (videos.html) */
+.shorts-page .shorts-section {
+  margin: 14px 0;
+  padding: clamp(14px, 2.2vw, 22px);
+  border-radius: 16px;
+}
+.shorts-page .sectionhead {
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.shorts-page h1 {
+  font-size: clamp(32px, 4.2vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -1.5px;
+  margin: 4px 0 6px;
+}
+.shorts-page .sectionhead p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.shorts-page .shorts-total {
+  padding: 8px 14px;
+  border-radius: 10px;
+}
+.shorts-page .shorts-total strong {
+  font-size: clamp(24px, 3vw, 34px);
+}
+.shorts-page .shorts-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.shorts-page .shorts-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  flex: none;
+}
+.shorts-page .shorts-sort select {
+  max-width: none;
+  min-height: 40px;
+  padding: 6px 12px;
+}
+.shorts-page .shorts-song-filter {
+  margin-bottom: 14px;
+}
+.shorts-page .shorts-song-filter[hidden] {
+  display: none !important;
+}
+.shorts-page .shorts-count {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.shorts-page .shorts-grid {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  overflow: visible;
+}
+.shorts-page .shorts-grid .empty {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+.shorts-page .short-card {
+  border-radius: 12px;
+}
+.shorts-page .short-preview {
+  aspect-ratio: 4 / 5;
+  max-height: 250px;
+}
+.shorts-page .short-preview .short-badge {
+  top: 8px;
+  left: 8px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.shorts-page .short-copy {
+  padding: 9px 11px;
+  gap: 4px;
+}
+.shorts-page .short-copy strong {
+  font-size: 14px;
+  line-height: 1.25;
+}
+.shorts-page .short-category {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.shorts-page .short-views {
+  font-size: 13px;
+}
+.shorts-page .shorts-footer {
+  margin-top: 12px;
+}
+.shorts-page .shorts-footer .outline {
+  font-size: 13.5px;
+}
+
+@media (max-width: 1024px) {
+  .shorts-page .shorts-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .shorts-page .shorts-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .shorts-page .shorts-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .shorts-page .shorts-sort {
+    justify-content: space-between;
+  }
+  .shorts-page .shorts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shorts-page .short-preview {
+    max-height: 215px;
+  }
+  .shorts-page .short-copy {
+    padding: 8px 9px;
+  }
+  .shorts-page .short-copy strong {
+    font-size: 13.5px;
+  }
+  .shorts-page .short-views {
+    font-size: 12.5px;
+  }
+}
+
+/* Подгрузка при прокрутке */
+.shorts-sentinel {
+  height: 1px;
+  pointer-events: none;
+}
+.shorts-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+.shorts-load-more[hidden] {
+  display: none;
+}
+@keyframes shortFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.shorts-page .short-card.is-new {
+  animation: shortFadeIn .25s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shorts-page .short-card.is-new { animation: none; }
+}
