@@ -1,0 +1,40 @@
+---
+import { getFeaturedRelease, resolveReleaseAsset } from '../lib/sanity-releases';
+
+const release = await getFeaturedRelease();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
+const targetPath = `${base}/music/${release.slug}/`;
+const canonicalURL = new URL(targetPath, siteOrigin).href;
+const ogRaw = release.ogImage || resolveReleaseAsset(release.cover, base) || '/img/og/release.jpg';
+const ogImageURL = new URL(ogRaw.startsWith('/') ? `${base}${ogRaw}` : ogRaw, siteOrigin).href;
+const ogTitle = `${release.title} — Ника Моисеева`;
+const ogDescription = `«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`;
+---
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>{ogTitle}</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href={canonicalURL}>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Ника Моисеева">
+  <meta property="og:title" content={ogTitle}>
+  <meta property="og:description" content={ogDescription}>
+  <meta property="og:url" content={canonicalURL}>
+  <meta property="og:image" content={ogImageURL}>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content={ogTitle}>
+  <meta name="twitter:description" content={ogDescription}>
+  <meta name="twitter:image" content={ogImageURL}>
+  <meta http-equiv="refresh" content={`0;url=${targetPath}`}>
+  <script is:inline define:vars={{ targetPath }}>
+    location.replace(targetPath + location.search + location.hash);
+  </script>
+</head>
+<body style="background:#15080a;color:#fff;font-family:system-ui,sans-serif;padding:2rem;text-align:center;">
+  <p>Переходим на страницу премьеры <a href={targetPath} style="color:#f0c66c;">«{release.title}»</a>…</p>
+</body>
+</html>

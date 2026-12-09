@@ -7,6 +7,12 @@
   'use strict';
 
   const hostScript = document.currentScript;
+  const rootUrl = hostScript?.src ? new URL('../', hostScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
+  const resolveAsset = val => {
+    const s = String(val || '').trim();
+    return !s ? '' : /^(?:https?:)?\/\//i.test(s) ? s : siteUrl(s);
+  };
   const AUTOPLAY_MS = Math.max(1500, Number(hostScript?.dataset?.interval) || 4500);
 
   const reducedQuery = window.matchMedia
@@ -76,8 +82,8 @@
   async function ensureSignAlbums() {
     if (Array.isArray(window.SIGN_ALBUMS)) return window.SIGN_ALBUMS;
     try {
-      await loadScriptOnce('data/signs-data.js');
-      await loadScriptOnce('data/signs-albums.js');
+      await loadScriptOnce(siteUrl('data/signs-data.js'));
+      await loadScriptOnce(siteUrl('data/signs-albums.js'));
     } catch (err) {
       console.warn('[site-home-signs]', err);
     }
@@ -116,7 +122,7 @@
             <span class="home-signs-shuffle-icon" aria-hidden="true">↻</span>
             <span>Другая сигна</span>
           </button>
-          <a class="outline" href="signs.html">Все альбомы сигн →</a>
+          <a class="outline" href="${esc(siteUrl('signs/'))}">Все альбомы сигн →</a>
         </div>
       </div>
     `;
@@ -146,7 +152,7 @@
         if (item && item.type === 'photo' && (item.poster || item.preview || item.original)) {
           pool.push({
             date: album.date,
-            src: item.poster || item.preview || item.original
+            src: resolveAsset(item.poster || item.preview || item.original)
           });
         }
       }
@@ -173,7 +179,7 @@
 
       track.innerHTML = slides
         .map((item, idx) => {
-          const href = `signs.html#album-${encodeURIComponent(item.date)}`;
+          const href = siteUrl(`signs/#album-${encodeURIComponent(item.date)}`);
           const dateText = formatDate(item.date);
           return `
             <a class="home-sign-card" data-spotlight href="${esc(href)}">

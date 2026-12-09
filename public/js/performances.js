@@ -1,4 +1,6 @@
 (() => {
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
   const tabs = [...document.querySelectorAll('.video-tabs [role="tab"]')];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
   if (!tabs.length || panels.some(panel => !panel) || !panels.some(panel => panel.id === 'performances')) return;
@@ -24,7 +26,7 @@
   function coverFor(stream) {
     const cover = typeof stream.cover === 'string' ? stream.cover : '';
     const localPath = `img/stream-covers/${stream.videoId}.`;
-    if (cover.startsWith(localPath) && /^(?:jpe?g|png|webp|avif)$/i.test(cover.slice(localPath.length))) return cover;
+    if (cover.startsWith(localPath) && /^(?:jpe?g|png|webp|avif)$/i.test(cover.slice(localPath.length))) return siteUrl(cover);
     if (/^https:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\//i.test(cover)) return cover;
     return `https://i.ytimg.com/vi/${stream.videoId}/hqdefault.jpg`;
   }
@@ -112,9 +114,9 @@
       });
       card.append(header);
       const songPage=window.NikaPerformancePages?.[group.id];
-      if(songPage&&/^music\/[a-z0-9-]+\.html$/.test(songPage)){
+      if(songPage&&/^music\/[a-z0-9-]+(?:\.html|\/)?$/.test(songPage)){
         const info=make('a','performance-song-info','О песне →');
-        info.href=songPage;
+        info.href=siteUrl(songPage.replace(/\.html$/i,'/').replace(/\/?$/,'/'));
         info.setAttribute('aria-label',`О песне: ${group.song}`);
         card.append(info);
       }
@@ -131,7 +133,7 @@
     loading = true;
     count.textContent = 'Загрузка архива…';
     try {
-      const response = await fetch('data/performances.json',{cache:'no-cache'});
+      const response = await fetch(siteUrl('data/performances.json'),{cache:'no-cache'});
       if (!response.ok) throw new Error('Archive unavailable');
       const streams = await response.json();
       await window.NikaVideoPreference?.loadLinks();

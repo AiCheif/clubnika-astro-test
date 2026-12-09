@@ -1,0 +1,203 @@
+diff --git a/src/layouts/Layout.astro b/src/layouts/Layout.astro
+--- a/src/layouts/Layout.astro
++++ b/src/layouts/Layout.astro
+@@ -13,7 +13,7 @@
+ const {
+   title,
+   description,
+-  page = 'index.html',
++  page = 'index',
+   ogTitle = title,
+   ogDescription = description,
+   ogImage = '/img/og/home.jpg',
+@@ -87,7 +87,7 @@
+   <header class="top">
+     <div class="wrap nav">
+       <div class="brandarea">
+-        <a class="brand" href={`${base}/index.html`}>
++        <a class="brand" href={`${base}/`}>
+           <span class="berry logo-image-mode"><img class="selected-logo" src={`${base}/img/icons/logo-ruby.png`} alt="" width="44" height="44"></span>
+           <span>Ника <b>Моисеева</b><small>МУЗЫКА ОТ ДУШИ <span class="brand-note" aria-hidden="true">♫</span></small></span>
+         </a>
+@@ -95,15 +95,15 @@
+       <details class="site-menu" open>
+         <summary aria-label="Меню сайта">☰ <span>Меню</span></summary>
+         <nav class="site-nav" aria-label="Навигация по сайту">
+-          <a href="index.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Главная</span></a>
+-          <a href="songs.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><span>Заказать песню</span></a>
+-          <a href="about.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Обо мне</span></a>
+-          <a href="originals.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h13M3 10h9M3 15h6"/><path d="M17 17V5l4 2v3M17 17c0 2-3 3-5 2s-1-4 2-4h3"/></svg><span>Моё творчество</span></a>
+-          <a href="release.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Новый релиз</span></a>
+-          <a href="news.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h12v14H4z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2"/><path d="M8 9h4M8 13h4"/></svg><span>Новости</span></a>
+-          <a href="videos.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg><span>Мои видео</span></a>
+-          <a href="signs.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><span>Сигны</span></a>
+-          <a href="support.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 5.4a5 5 0 0 0-7.1 0L12 7.1l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.5a5 5 0 0 0 0-7.1Z"/></svg><span>Доброе слово</span></a>
++          <a href={`${base}/`} data-nav="index"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Главная</span></a>
++          <a href={`${base}/songs/`} data-nav="songs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><span>Заказать песню</span></a>
++          <a href={`${base}/about/`} data-nav="about"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Обо мне</span></a>
++          <a href={`${base}/originals/`} data-nav="originals"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h13M3 10h9M3 15h6"/><path d="M17 17V5l4 2v3M17 17c0 2-3 3-5 2s-1-4 2-4h3"/></svg><span>Моё творчество</span></a>
++          <a href={`${base}/release/`} data-nav="release"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Новый релиз</span></a>
++          <a href={`${base}/news/`} data-nav="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h12v14H4z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2"/><path d="M8 9h4M8 13h4"/></svg><span>Новости</span></a>
++          <a href={`${base}/videos/`} data-nav="videos"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg><span>Мои видео</span></a>
++          <a href={`${base}/signs/`} data-nav="signs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><span>Сигны</span></a>
++          <a href={`${base}/support/`} data-nav="support"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 5.4a5 5 0 0 0-7.1 0L12 7.1l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.5a5 5 0 0 0 0-7.1Z"/></svg><span>Доброе слово</span></a>
+         </nav>
+       </details>
+     </div>
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -48,5 +48,5 @@
+   ogTitle="Ника Моисеева — Музыка от души"
+   ogDescription="Авторские песни, музыкальные стримы и репертуар Ники Моисеевой. Выберите любимую песню и закажите её на эфире!"
+-  page="index.html"
++  page="index"
+ >
+   <Fragment slot="head">
+@@ -56,5 +56,5 @@
+     <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
+     <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>
+-    <script is:inline>if(location.hash==="#catalog")location.replace("songs.html");</script>
++    <script is:inline define:vars={{ base }}>if(location.hash==="#catalog")location.replace(`${base}/songs/`);</script>
+     <script is:inline type="application/ld+json">
+     {
+@@ -74,4 +74,4 @@
+           "name": "Ника Моисеева",
+           "jobTitle": "Певица",
+-          "url": "https://aicheif.github.io/Clubnika/about.html",
++          "url": "https://aicheif.github.io/Clubnika/about/",
+           "image": "https://aicheif.github.io/Clubnika/img/photo_2026-11-22_14-20-12.jpg",
+@@ -153,7 +153,7 @@
+       <p class="hero-intro">Привет, я Ника! На моих музыкальных эфирах звучат любимые песни, душевные мелодии и мои авторские композиции. Мне нравится открывать знакомую музыку заново и делиться с вами новыми песнями. Здесь можно выбрать композицию для ближайшего эфира, спеть вместе со мной и просто провести вечер в тёплой компании. Буду рада видеть вас в нашей клубничной семье! 🍓</p>
+-      <div class="hero-actions hero-about"><a class="outline about-cta" href="about.html">Узнать обо мне</a></div>
++      <div class="hero-actions hero-about"><a class="outline about-cta" href={`${base}/about/`}>Узнать обо мне</a></div>
+       <div class="hero-stats" aria-label="Ника в цифрах">
+-        <a href="songs.html"><span class="hero-platform-value"><svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><strong id="total" data-count="734">734</strong></span><span>Песни в репертуаре</span></a>
+-        <a href="originals.html"><span class="hero-platform-value"><svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C11 2 5 7 6 16l-3 5M6 16c8 2 14-4 14-13ZM6 16 15 7M10 12l5 .5"/></svg><strong data-count="11">11</strong></span><span>Авторских песен </span></a>
+-        <a href="videos.html" aria-label="Просмотры на YouTube"><span class="hero-platform-value"><svg class="hero-platform-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg><strong id="hero-views" data-count="auto">69,3 млн</strong></span><span>Просмотров</span></a>
++        <a href={`${base}/songs/`}><span class="hero-platform-value"><svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><strong id="total" data-count="734">734</strong></span><span>Песни в репертуаре</span></a>
++        <a href={`${base}/originals/`}><span class="hero-platform-value"><svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C11 2 5 7 6 16l-3 5M6 16c8 2 14-4 14-13ZM6 16 15 7M10 12l5 .5"/></svg><strong data-count="11">11</strong></span><span>Авторских песен </span></a>
++        <a href={`${base}/videos/`} aria-label="Просмотры на YouTube"><span class="hero-platform-value"><svg class="hero-platform-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg><strong id="hero-views" data-count="auto">69,3 млн</strong></span><span>Просмотров</span></a>
+         <a href="https://music.yandex.ru/artist/21014825" target="_blank" rel="noopener" aria-label="21,3 тыс. слушателей в месяц на Яндекс Музыке (откроется в новой вкладке)"><span class="hero-platform-value"><img class="hero-platform-logo" src="https://www.google.com/s2/favicons?domain=music.yandex.ru&sz=64" alt="" width="23" height="23"><strong data-count="auto">21,3 тыс.</strong><span class="hero-platform-arrow" aria-hidden="true">↗</span></span><span>Слушателей в месяц</span></a>
+@@ -185,4 +185,4 @@
+         <div class="shorts-caption">
+-          <a class="shorts-active-info" id="shorts-active-info" href="videos.html" target="_blank" rel="noopener noreferrer" hidden>
++          <a class="shorts-active-info" id="shorts-active-info" href={`${base}/videos/`} target="_blank" rel="noopener noreferrer" hidden>
+             <span class="shorts-feature-label" id="shorts-feature-label"></span>
+             <strong class="shorts-active-title" id="shorts-active-title"></strong>
+@@ -193,5 +193,5 @@
+ 
+         <div class="shorts-footer">
+-          <a class="outline home-card-action" href="videos.html">
++          <a class="outline home-card-action" href={`${base}/videos/`}>
+             <span>Все переводы и каверы →</span>
+           </a>
+@@ -276,3 +276,3 @@
+         function getShortHref(item) {
+-          return item.url || (item.id ? `https://www.youtube.com/shorts/${encodeURIComponent(item.id)}` : "videos.html");
++          return item.url || (item.id ? `https://www.youtube.com/shorts/${encodeURIComponent(item.id)}` : `${base}/videos/`);
+         }
+diff --git a/public/js/site-header.js b/public/js/site-header.js
+--- a/public/js/site-header.js
++++ b/public/js/site-header.js
+@@ -4,30 +4,47 @@
+     event.preventDefault();
+     window.ClubnikaInstallPrompt=event;
+   });
++  const script=document.currentScript;
++  const rootUrl=script?.src?new URL('../',script.src):new URL('./',location.href);
++  const rootPath=rootUrl.pathname.replace(/\/+$/,'');
++  const pageUrl=slug=>new URL(slug?`${slug}/`:'',rootUrl).href;
++  const normalizePage=raw=>{
++    const v=String(raw||'').trim();
++    if(!v||v==='/'||v==='index.html'||v==='index')return 'index';
++    const clean=v.replace(/^\/+|\/+$/g,'').replace(/\.html$/i,'');
++    return clean.split('/')[0]||'index';
++  };
++  const linkKey=link=>{
++    if(link.dataset.nav)return normalizePage(link.dataset.nav);
++    const href=link.getAttribute('href')||'';
++    const rel=href.startsWith(rootPath)?href.slice(rootPath.length):href;
++    return normalizePage(rel);
++  };
+   const installScript=document.createElement('script');
+-  installScript.src='./js/site-install.js?v=5';
++  installScript.src=new URL('js/site-install.js?v=5',rootUrl).href;
+   installScript.defer=true;
+   document.head.append(installScript);
+-  const script=document.currentScript;
+ 
+   if (!script.previousElementSibling?.matches('header.top')) {
+-    script.insertAdjacentHTML('beforebegin',"<header class=\"top\"><div class=\"wrap nav\"><div class=\"brandarea\"><a class=\"brand\" href=\"index.html\"><span class=\"berry logo-image-mode\"><img class=\"selected-logo\" src=\"img/icons/logo-ruby.png\" alt=\"\" width=\"44\" height=\"44\"></span><span>Ника <b>Моисеева</b><small>МУЗЫКА ОТ ДУШИ <span class=\"brand-note\" aria-hidden=\"true\">♫</span></small></span></a></div><details class=\"site-menu\" open><summary aria-label=\"Меню сайта\">☰ <span>Меню</span></summary><nav class=\"site-nav\" aria-label=\"Навигация по сайту\"><a href=\"index.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m3 10 9-7 9 7v10h-6v-6H9v6H3z\"/></svg><span>Главная</span></a><a href=\"songs.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 18V5l12-2v13M9 7l12-2\"/><ellipse cx=\"6\" cy=\"18\" rx=\"3\" ry=\"2\"/><ellipse cx=\"18\" cy=\"16\" rx=\"3\" ry=\"2\"/></svg><span>Заказать песню</span></a><a href=\"about.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0 1 16 0v2\"/></svg><span>Обо мне</span></a><a href=\"originals.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 5h13M3 10h9M3 15h6\"/><path d=\"M17 17V5l4 2v3M17 17c0 2-3 3-5 2s-1-4 2-4h3\"/></svg><span>Моё творчество</span></a><a href=\"release.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7\"/></svg><span>Новый релиз</span></a><a href=\"news.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 5h12v14H4z\"/><path d=\"M16 9h4v8a2 2 0 0 1-2 2h-2\"/><path d=\"M8 9h4M8 13h4\"/></svg><span>Новости</span></a><a href=\"videos.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"4\"/><path d=\"m10 9 5 3-5 3z\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Мои видео</span></a><a href=\"signs.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><circle cx=\"8\" cy=\"9\" r=\"2\"/><path d=\"m3 17 5-5 4 4 4-5 5 5\"/></svg><span>Сигны</span></a><a href=\"support.html\"><svg class=\"nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M20.8 5.4a5 5 0 0 0-7.1 0L12 7.1l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.5a5 5 0 0 0 0-7.1Z\"/></svg><span>Доброе слово</span></a></nav></details>\n</div></header>");
++    const logoSrc=new URL('img/icons/logo-ruby.png',rootUrl).href;
++    script.insertAdjacentHTML('beforebegin',`<header class="top"><div class="wrap nav"><div class="brandarea"><a class="brand" href="${pageUrl('')}"><span class="berry logo-image-mode"><img class="selected-logo" src="${logoSrc}" alt="" width="44" height="44"></span><span>Ника <b>Моисеева</b><small>МУЗЫКА ОТ ДУШИ <span class="brand-note" aria-hidden="true">♫</span></small></span></a></div><details class="site-menu" open><summary aria-label="Меню сайта">☰ <span>Меню</span></summary><nav class="site-nav" aria-label="Навигация по сайту"><a href="${pageUrl('')}" data-nav="index"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Главная</span></a><a href="${pageUrl('songs')}" data-nav="songs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><span>Заказать песню</span></a><a href="${pageUrl('about')}" data-nav="about"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Обо мне</span></a><a href="${pageUrl('originals')}" data-nav="originals"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h13M3 10h9M3 15h6"/><path d="M17 17V5l4 2v3M17 17c0 2-3 3-5 2s-1-4 2-4h3"/></svg><span>Моё творчество</span></a><a href="${pageUrl('release')}" data-nav="release"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Новый релиз</span></a><a href="${pageUrl('news')}" data-nav="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h12v14H4z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2"/><path d="M8 9h4M8 13h4"/></svg><span>Новости</span></a><a href="${pageUrl('videos')}" data-nav="videos"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg><span>Мои видео</span></a><a href="${pageUrl('signs')}" data-nav="signs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><span>Сигны</span></a><a href="${pageUrl('support')}" data-nav="support"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 5.4a5 5 0 0 0-7.1 0L12 7.1l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.5a5 5 0 0 0 0-7.1Z"/></svg><span>Доброе слово</span></a></nav></details>\n</div></header>`);
+   }
+   
+   const header=script.previousElementSibling,menu=header.querySelector('.site-menu');
+-  const page=script.dataset.page||location.pathname.split('/').pop()||'index.html';
++  const pathRel=location.pathname.startsWith(rootPath)?location.pathname.slice(rootPath.length):location.pathname;
++  const page=normalizePage(script.dataset.page||pathRel);
+   header.dataset.page=page;
+   document.documentElement.classList.add('site-header-ready');
+-  document.documentElement.classList.toggle('site-song-page',page==='songs.html');
+-  const active=header.querySelectorAll('.site-nav a');
+-  for(const item of active)if(item.getAttribute('href')===page)item.setAttribute('aria-current','page');
++  document.documentElement.classList.toggle('site-song-page',page==='songs');
++  const active=[...header.querySelectorAll('.site-nav a')];
++  for(const item of active)if(linkKey(item)===page)item.setAttribute('aria-current','page');
+   const nav=header.querySelector('.site-nav');
+-  const order=['index.html','release.html','songs.html','originals.html','videos.html','news.html','signs.html','about.html','support.html'];
+-  const priority=['release.html','songs.html','originals.html','videos.html','news.html','signs.html','about.html','support.html','index.html'];
+-  const links=order.map(href=>nav.querySelector(`a[href="${href}"]`)).filter(Boolean);
+-  const premiere=links.find(link=>link.getAttribute('href')==='release.html');
++  const order=['index','release','songs','originals','videos','news','signs','about','support'];
++  const priority=['release','songs','originals','videos','news','signs','about','support','index'];
++  const links=order.map(key=>active.find(item=>linkKey(item)===key)).filter(Boolean);
++  const premiere=links.find(link=>linkKey(link)==='release');
+   if(premiere){premiere.classList.add('site-nav-premiere');premiere.querySelector('span').innerHTML='<span class="premiere-nav-star" aria-hidden="true">✦</span><span class="premiere-nav-title">Премьера</span>';}
+-  const signs=links.find(link=>link.getAttribute('href')==='signs.html');
++  const signs=links.find(link=>linkKey(link)==='signs');
+   if(signs)signs.querySelector('span').textContent='Сигны';
+   nav.classList.add('site-nav-overflow');
+   nav.setAttribute('aria-label','Дополнительные разделы');
+@@ -90,9 +107,9 @@
+     if(!gearInMenu&&fullWidth<=width-1){links.forEach(link=>visible.add(link));}
+     else{
+       let remaining=width-menuWidth-groupGap-(gearInMenu?0:gearWidth+groupGap)-liveWidth-platformWidth-1;
+-      for(const href of priority){
+-        if(gearInMenu&&href==='release.html')continue;
+-        const link=links.find(item=>item.getAttribute('href')===href);
++      for(const key of priority){
++        if(gearInMenu&&key==='release')continue;
++        const link=links.find(item=>linkKey(item)===key);
+         if(!link)continue;
+         const cost=sizes.get(link)+(visible.size?gap:0);
+         if(cost>remaining)break;
+@@ -145,7 +162,7 @@
+   document.addEventListener('click',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;if(!settings.hidden&&!settings.contains(e.target)&&!gear.contains(e.target))setSettingsOpen(false);});
+   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!settings.hidden){setSettingsOpen(false);settingsFocus().focus();}else if(menu.open){menu.open=false;summary.focus();}});
+ 
+-  const mascotMode=document.body?.dataset.mascot||(page==='index.html'?'home':'');
++  const mascotMode=document.body?.dataset.mascot||(page==='index'?'home':'');
+   const mascotPicker=settings.querySelector('#mascot-picker');
+   const mascotKey='clubnika_mascot_id';
+   const root=document.documentElement;
+@@ -157,7 +174,7 @@
+     if(mascotMode==='off'||root.dataset.mascotChoice==='off'||mascotLoading||document.getElementById('mascot-dock'))return;
+     mascotLoading=true;
+     const mascotScript=document.createElement('script');
+-    mascotScript.src='./js/mascot.js?v=4';
++    mascotScript.src=new URL('js/mascot.js?v=4',rootUrl).href;
+     if(mascotMode)mascotScript.dataset.mode=mascotMode;
+     mascotScript.onload=mascotScript.onerror=()=>{mascotLoading=false;mascotScript.remove();};
+     document.head.append(mascotScript);
+diff --git a/public/js/site-live-panel.js b/public/js/site-live-panel.js
+--- a/public/js/site-live-panel.js
++++ b/public/js/site-live-panel.js
+@@ -21,4 +21,4 @@
+ const canOrder=script.hasAttribute('data-show-order');
+-const COMMENT_URL=new URL('support.html',rootUrl).href;
+-const ORDER_URL=new URL('songs.html',rootUrl).href;
++const COMMENT_URL=new URL('support/',rootUrl).href;
++const ORDER_URL=new URL('songs/',rootUrl).href;
+ const LIVE_JSON_URL=new URL('data/live.json',rootUrl).href;

@@ -1,0 +1,783 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Layout
+  title="Сигны — Ника Моисеева"
+  description="Фотографии и видео-сигны Ники Моисеевой."
+  ogTitle="Сигны — Ника Моисеева"
+  ogDescription="Фотографии и видео-сигны Ники Моисеевой."
+  ogImage="/img/og/signs.jpg"
+  page="signs"
+  bodyClass=""
+>
+  <Fragment slot="head">
+    <link rel="stylesheet" href={`${base}/css/signs.css`}>
+    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
+    <script is:inline define:vars={{ base }}>if(location.hash==="#catalog")location.replace(`${base}/songs/`);</script>
+  </Fragment>
+
+  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
+  <section class="signs-section" data-no-reveal>
+    <div class="eyebrow">КЛУБНИЧНАЯ СЕМЬЯ</div>
+    <h1>Сигны</h1>
+    <p>Маленькие музыкальные приветы для вас! Здесь можно посмотреть фотографии и видео, а также скачать оригинал в полном качестве.</p>
+
+    <div id="sign-albums" class="sign-albums" aria-label="Альбомы сигн"></div>
+
+    <div id="sign-gallery" hidden>
+      <div class="sign-album-heading">
+        <h2 id="sign-album-title"></h2>
+        <button type="button" class="outline" id="sign-back">‹ Все альбомы</button>
+      </div>
+      <div class="sign-game-bar" aria-label="Мини-игра Найди клубничку">
+        <button type="button" class="sign-game-toggle" id="sign-game-toggle" aria-pressed="false">
+          <span><span class="emoji" aria-hidden="true">🍓</span> Игра «Найди клубничку»</span>
+          <span class="sign-game-switch" aria-hidden="true"></span>
+        </button>
+        <div class="sign-game-status" id="sign-game-status">
+          <span>Включите игру и открывайте сигны — в одной спрятана счастливая клубничка!</span>
+        </div>
+      </div>
+      <div class="sign-toolbar" aria-label="Виды сигн">
+        <button type="button" class="outline" data-sign-filter="all" aria-pressed="true">Все</button>
+        <button type="button" class="outline" data-sign-filter="photo" aria-pressed="false">Фото</button>
+        <button type="button" class="outline" data-sign-filter="video" aria-pressed="false">Видео</button>
+        <span id="sign-count" aria-live="polite"></span>
+      </div>
+      <div id="sign-grid" class="sign-grid"></div>
+      <p class="sign-end-note" id="sign-end-note" hidden></p>
+    </div>
+
+    <aside class="sign-support-callout" data-reveal aria-label="Оставить доброе слово">
+      <div class="sign-callout-copy">
+        <div class="eyebrow">ПОСЛЕ ПРОСМОТРА</div>
+        <h2>Нашли своё имя? Напишите доброе слово под записью эфира</h2>
+        <p>Тёплый отзыв лучше оставить именно в комментариях под записью на YouTube или в VK Видео — сообщения из чата трансляции после эфира не сохраняются.</p>
+      </div>
+      <a class="primary sign-callout-btn cta-sheen" href={`${base}/support/#comment-section`}>Оставить доброе слово</a>
+    </aside>
+
+    <noscript>Для просмотра галереи включите JavaScript.</noscript>
+  </section>
+
+  <Fragment slot="after-main">
+    <dialog class="sign-dialog" id="sign-dialog">
+      <div class="sign-dialog-top">
+        <strong id="sign-dialog-title">Сигна</strong>
+        <button type="button" class="outline" id="sign-close" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="sign-media" class="sign-dialog-media"></div>
+      <div id="sign-game-stage" class="sign-game-stage" hidden>
+        <div id="sign-game-reels" class="sign-game-reels" aria-hidden="true"></div>
+        <div id="sign-game-caption" class="sign-game-caption"></div>
+      </div>
+      <div class="sign-dialog-bottom">
+        <button type="button" class="outline" id="sign-prev">‹ Предыдущая</button>
+        <a class="outline sign-download" id="sign-original" download>Скачать</a>
+        <button type="button" class="outline" id="sign-next">Следующая ›</button>
+      </div>
+    </dialog>
+  </Fragment>
+
+  <Fragment slot="after-footer">
+    <script is:inline src={`${base}/data/signs-data.js`}></script>
+    <script is:inline src={`${base}/data/signs-albums.js`}></script>
+    <script is:inline define:vars={{ base }}>
+    (()=>{
+    const resolveAsset=val=>{
+      if(typeof val!=='string')return val;
+      const s=val.trim();
+      if(!s||/^(?:https?:)?\/\//i.test(s)||/^(?:data|blob):/i.test(s))return s;
+      return `${base}/${s.replace(/^\/+/, '')}`;
+    };
+    const rawAlbums=(Array.isArray(window.SIGN_ALBUMS)?window.SIGN_ALBUMS:[])
+      .filter(a=>a.items?.length)
+      .map(a=>({
+        ...a,
+        cover:resolveAsset(a.cover),
+        items:a.items.map(it=>({
+          ...it,
+          poster:resolveAsset(it.poster),
+          preview:resolveAsset(it.preview),
+          original:resolveAsset(it.original)
+        }))
+      }))
+      .sort((a,b)=>b.date.localeCompare(a.date));
+
+    /* Фрукты для мини-игры: 🍓 победная, остальные — обычные */
+    const WIN_FRUIT='🍓';
+    const REGULAR_FRUITS=['🍒','🍋','🍑','🍇','🍏','🍊','🍉','🍍'];
+    const ALL_FRUITS=[WIN_FRUIT,...REGULAR_FRUITS];
+
+    function normalizeAlbumItems(albumObj){
+      const items=albumObj.items||[];
+      const parsed=items.map(it=>{
+        const raw=it.fruits;
+        const arr=Array.isArray(raw)?raw.filter(f=>ALL_FRUITS.includes(f)):(typeof raw==='string'&&ALL_FRUITS.includes(raw)?[raw]:[]);
+        return arr;
+      });
+      let winCount=0;
+      let allValid=items.length>0;
+      for(let i=0;i<items.length;i++){
+        const exp=items[i].type==='video'?3:1;
+        if(parsed[i].length!==exp){allValid=false;break;}
+        if(parsed[i].includes(WIN_FRUIT))winCount++;
+      }
+      if(allValid&&winCount===1){
+        items.forEach((it,i)=>{it._fruits=parsed[i];});
+        return;
+      }
+      /* Запасной генератор, если в старом альбоме фрукты ещё не проставлены */
+      const tickets=[];
+      items.forEach((it,i)=>{
+        const w=it.type==='video'?3:1;
+        for(let k=0;k<w;k++)tickets.push(i);
+      });
+      const winIdx=tickets[Math.floor(Math.random()*tickets.length)];
+      items.forEach((it,i)=>{
+        const isVid=it.type==='video';
+        const isWin=i===winIdx;
+        const pool=REGULAR_FRUITS.slice().sort(()=>Math.random()-0.5);
+        if(isVid){
+          it._fruits=isWin?[WIN_FRUIT,pool[0],pool[1]].sort(()=>Math.random()-0.5):[pool[0],pool[1],pool[2]];
+        }else{
+          it._fruits=isWin?[WIN_FRUIT]:[pool[0]];
+        }
+      });
+    }
+
+    rawAlbums.forEach(normalizeAlbumItems);
+    const albums=rawAlbums;
+
+    const albumGrid=document.getElementById('sign-albums'),gallery=document.getElementById('sign-gallery'),albumTitle=document.getElementById('sign-album-title'),grid=document.getElementById('sign-grid'),endNote=document.getElementById('sign-end-note'),dialog=document.getElementById('sign-dialog'),media=document.getElementById('sign-media'),count=document.getElementById('sign-count');
+    const gameToggle=document.getElementById('sign-game-toggle'),gameStatus=document.getElementById('sign-game-status'),gameStage=document.getElementById('sign-game-stage'),gameReels=document.getElementById('sign-game-reels'),gameCaption=document.getElementById('sign-game-caption');
+    const filters=[...document.querySelectorAll('[data-sign-filter]')];
+    const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)');
+    const isAnimOff=()=>document.documentElement.dataset.anim==='off'||(!document.documentElement.dataset.anim&&reducedQuery.matches);
+    let album=null,list=[],selected=0,trigger=null,albumTrigger=null,openRequestId=0,closingFromPopstate=false;
+    const prefetchedUrls=new Set();
+
+    /* Состояние мини-игры по альбомам (сохраняется в sessionStorage) */
+    let gameEnabled=false;
+    let activeRollTimers=[];
+    let rollToken=0;
+
+    function stopRollTimers(){
+      rollToken++;
+      while(activeRollTimers.length){
+        const t=activeRollTimers.pop();
+        clearInterval(t);
+        clearTimeout(t);
+      }
+    }
+
+    function getGameKey(dateStr){return 'clubnika_sign_game_'+dateStr;}
+    function loadRevealedMap(dateStr){
+      try{
+        const raw=sessionStorage.getItem(getGameKey(dateStr));
+        return raw?JSON.parse(raw):{};
+      }catch{return {};}
+    }
+    function saveRevealedMap(dateStr,map){
+      try{sessionStorage.setItem(getGameKey(dateStr),JSON.stringify(map));}catch{}
+    }
+    function getItemKey(item,idx){return item.id+'_'+idx;}
+
+    const dateLabel=date=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z')).replace(/\s*г\.$/,'');
+    const noun=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
+    const title=x=>x.type==='video'?'Видео-сигна':'Фото-сигна';
+    const findAlbumByDate=dateStr=>albums.find(a=>a.date===dateStr)||null;
+    function download(a,x){a.href=x.original;a.download=x.name;a.textContent='Скачать'}
+    function previews(play){for(const v of grid.querySelectorAll('video')){if(play)v.play().catch(()=>{});else v.pause()}}
+
+    function clearCardLoading(){
+      for(const btn of grid.querySelectorAll('.sign-open.is-loading')){
+        btn.classList.remove('is-loading');
+        btn.removeAttribute('aria-busy');
+      }
+    }
+
+    function updateGameStatusUI(){
+      if(!album||!gameStatus)return;
+      gameToggle?.setAttribute('aria-pressed',String(gameEnabled));
+      if(!gameEnabled){
+        gameStatus.innerHTML='<span>Включите игру и открывайте сигны — в одной спрятана счастливая клубничка!</span>';
+        return;
+      }
+      const map=loadRevealedMap(album.date);
+      const total=album.items.length;
+      const openedKeys=Object.keys(map);
+      const openedCount=openedKeys.length;
+      const foundStrawberry=openedKeys.some(k=>Array.isArray(map[k])&&map[k].includes(WIN_FRUIT));
+
+      gameStatus.replaceChildren();
+      const textSpan=document.createElement('span');
+      if(foundStrawberry){
+        textSpan.innerHTML='<strong><span class="emoji" aria-hidden="true">🍓</span> Клубничка найдена!</strong> Открыто '+openedCount+' из '+total+'.';
+      }else{
+        textSpan.innerHTML='Открыто <strong>'+openedCount+' из '+total+'</strong> · Ищите счастливую <span class="emoji" aria-hidden="true">🍓</span>';
+      }
+      gameStatus.append(textSpan);
+
+      if(openedCount>0){
+        const resetBtn=document.createElement('button');
+        resetBtn.type='button';
+        resetBtn.className='outline sign-game-reset';
+        resetBtn.textContent='Сбросить';
+        resetBtn.addEventListener('click',()=>{
+          saveRevealedMap(album.date,{});
+          updateGameStatusUI();
+          render();
+        });
+        gameStatus.append(resetBtn);
+      }
+    }
+
+    function runGameForItem(item,albumIdx){
+      stopRollTimers();
+      dialog.classList.remove('is-game-win');
+      if(!gameEnabled||!album||!item){
+        gameStage.hidden=true;
+        return;
+      }
+
+      const fruits=item._fruits||[REGULAR_FRUITS[0]];
+      const itemKey=getItemKey(item,albumIdx);
+      const map=loadRevealedMap(album.date);
+      const alreadyOpened=Array.isArray(map[itemKey]);
+      const isWinner=fruits.includes(WIN_FRUIT);
+
+      gameStage.hidden=false;
+      gameStage.classList.toggle('is-win',alreadyOpened&&isWinner);
+      gameReels.replaceChildren();
+
+      const reels=fruits.map(()=>{
+        const slot=document.createElement('span');
+        slot.className='sign-reel';
+        slot.textContent='❓';
+        gameReels.append(slot);
+        return slot;
+      });
+
+      const finalize=(celebrate)=>{
+        reels.forEach((slot,idx)=>{
+          const f=fruits[idx];
+          slot.classList.remove('is-spinning');
+          slot.textContent=f;
+          if(f===WIN_FRUIT)slot.classList.add('is-strawberry');
+        });
+        gameStage.classList.toggle('is-win',isWinner);
+        dialog.classList.toggle('is-game-win',isWinner);
+
+        if(!alreadyOpened){
+          map[itemKey]=fruits;
+          saveRevealedMap(album.date,map);
+          updateGameStatusUI();
+          render();
+        }
+
+        if(isWinner){
+          gameCaption.innerHTML='<strong><span class="emoji" aria-hidden="true">🍓</span> Ура! Вы нашли победную клубничку!</strong><small>Эта сигна оказалась счастливой в этом альбоме!</small>';
+          if(celebrate){
+            window.ClubnikaAnim?.burst?.(gameStage,{icons:['🍓','♫','✨','🍓','✦'],count:8});
+          }
+        }else{
+          const label=fruits.length>1
+            ?'Выпали фрукты: '+fruits.join(' ')
+            :'Выпал фрукт: '+fruits[0];
+          gameCaption.innerHTML='<strong>'+label+'</strong><small>Клубничка прячется в другой сигне — открывайте дальше!</small>';
+        }
+      };
+
+      if(alreadyOpened||isAnimOff()){
+        finalize(false);
+        return;
+      }
+
+      /* Анимация розыгрыша (~2.3 сек с каскадной остановкой слотов) */
+      const myToken=++rollToken;
+      gameCaption.innerHTML='<strong><span class="emoji" aria-hidden="true">🎲</span> Крутим фрукты...</strong><small>'+(fruits.length>1?'У видео-сигны сразу 3 шанса!':'Смотрим, что спрятано в этой сигне...')+'</small>';
+
+      reels.forEach((slot,idx)=>{
+        slot.classList.add('is-spinning');
+        let tick=idx*3;
+        const spinId=setInterval(()=>{
+          if(myToken!==rollToken)return;
+          slot.textContent=ALL_FRUITS[tick%ALL_FRUITS.length];
+          tick++;
+        },85);
+        activeRollTimers.push(spinId);
+
+        const stopDelay=1450+idx*420;
+        const stopId=setTimeout(()=>{
+          clearInterval(spinId);
+          if(myToken!==rollToken)return;
+          const finalFruit=fruits[idx];
+          slot.classList.remove('is-spinning');
+          slot.textContent=finalFruit;
+          slot.classList.remove('is-landed');
+          void slot.offsetWidth;
+          slot.classList.add('is-landed');
+          if(finalFruit===WIN_FRUIT)slot.classList.add('is-strawberry');
+
+          if(idx===reels.length-1){
+            finalize(true);
+          }
+        },stopDelay);
+        activeRollTimers.push(stopId);
+      });
+    }
+
+    function prefetchNeighbors(){
+      if(list.length<2)return;
+      const neighbors=[
+        list[(selected+1)%list.length],
+        list[(selected-1+list.length)%list.length]
+      ];
+      for(const item of neighbors){
+        if(!item||item.type==='video'||!item.original||prefetchedUrls.has(item.original))continue;
+        prefetchedUrls.add(item.original);
+        const img=new Image();
+        img.decoding='async';
+        img.src=item.original;
+      }
+    }
+
+    function applySwipeClass(swipeDir){
+      if(!swipeDir||isAnimOff())return;
+      media.classList.remove('slide-left','slide-right');
+      void media.offsetWidth;
+      media.classList.add(swipeDir);
+    }
+
+    function syncDialogHistory(item,wasOpen){
+      if(!album||!item)return;
+      try{
+        const hash='#album-'+encodeURIComponent(album.date)+'&item='+encodeURIComponent(item.id);
+        const stateObj={signAlbum:album.date,signItem:item.id};
+        if(!wasOpen){
+          history.pushState(stateObj,'',hash);
+        }else{
+          history.replaceState(stateObj,'',hash);
+        }
+      }catch{}
+    }
+
+    function openAt(i,swipeDir='',opts={}){
+      if(!list.length)return;
+      const {pushHistory=true}=opts;
+      const reqId=++openRequestId;
+      selected=(i+list.length)%list.length;
+      const x=list[selected];
+      const albumIdx=album?album.items.indexOf(x):selected;
+
+      if(x.type==='video'){
+        clearCardLoading();
+        media.classList.remove('is-loading');
+        media.replaceChildren();
+        const el=document.createElement('video');
+        el.controls=true;el.playsInline=true;el.autoplay=true;el.preload='auto';el.poster=x.poster;
+        el.addEventListener('error',()=>{
+          if(!el.isConnected||x.original===x.preview)return;
+          const note=document.createElement('p');note.textContent='Исходное видео не удалось воспроизвести. Показываем облегчённую версию; оригинал доступен для скачивания.';
+          media.append(note);el.src=x.preview;el.play().catch(()=>{});
+        },{once:true});
+        el.src=x.original;
+        media.append(el);
+        document.getElementById('sign-dialog-title').textContent='Сигна · '+(selected+1)+' из '+list.length;
+        download(document.getElementById('sign-original'),x);
+        const wasOpen=dialog.open;
+        if(!wasOpen){previews(false);dialog.showModal()}
+        if(pushHistory)syncDialogHistory(x,wasOpen);
+        applySwipeClass(swipeDir);
+        runGameForItem(x,albumIdx);
+        el.play().catch(()=>{});
+        return;
+      }
+
+      /* Для фото сначала полностью загружаем и декодируем картинку в кэш, и только потом открываем/обновляем окно */
+      clearCardLoading();
+      if(dialog.open){
+        media.classList.add('is-loading');
+      }else if(trigger){
+        trigger.classList.add('is-loading');
+        trigger.setAttribute('aria-busy','true');
+      }
+
+      const showLoadedImage=srcToUse=>{
+        if(reqId!==openRequestId)return;
+        prefetchedUrls.add(srcToUse);
+        clearCardLoading();
+        media.classList.remove('is-loading');
+        media.replaceChildren();
+        const el=document.createElement('img');
+        el.alt=title(x);
+        el.src=srcToUse;
+        media.append(el);
+        document.getElementById('sign-dialog-title').textContent='Сигна · '+(selected+1)+' из '+list.length;
+        download(document.getElementById('sign-original'),x);
+        const wasOpen=dialog.open;
+        if(!wasOpen){
+          previews(false);
+          dialog.showModal();
+        }
+        if(pushHistory)syncDialogHistory(x,wasOpen);
+        applySwipeClass(swipeDir);
+        runGameForItem(x,albumIdx);
+        prefetchNeighbors();
+      };
+
+      const loader=new Image();
+      loader.decoding='async';
+      loader.onload=()=>{
+        if(reqId!==openRequestId)return;
+        if(typeof loader.decode==='function'){
+          loader.decode().catch(()=>{}).then(()=>showLoadedImage(x.original));
+        }else{
+          showLoadedImage(x.original);
+        }
+      };
+      loader.onerror=()=>{
+        if(reqId!==openRequestId)return;
+        if(x.poster&&x.poster!==x.original){
+          showLoadedImage(x.poster);
+        }else{
+          clearCardLoading();
+          media.classList.remove('is-loading');
+        }
+      };
+      loader.src=x.original;
+    }
+
+    function render(){
+      previews(false);grid.replaceChildren();count.textContent=list.length+' из '+album.items.length;
+      if(!list.length){
+        endNote.hidden=true;
+        const empty=document.createElement('div');empty.className='sign-empty-state';
+        const copy=document.createElement('div');copy.className='sign-empty-copy';
+        const strong=document.createElement('strong');strong.textContent='Здесь пока пусто, но скоро будет';
+        const p=document.createElement('p');p.textContent='Попробуйте переключить фильтр или загляните позже — новые приветы появляются после эфиров.';
+        copy.append(strong,p);empty.append(copy);grid.append(empty);
+        return;
+      }
+
+      const revealedMap=gameEnabled?loadRevealedMap(album.date):{};
+
+      list.forEach((x,i)=>{
+        const albumIdx=album.items.indexOf(x);
+        const itemKey=getItemKey(x,albumIdx);
+        const revealedFruits=gameEnabled&&Array.isArray(revealedMap[itemKey])?revealedMap[itemKey]:null;
+        const isWinCard=Boolean(revealedFruits&&revealedFruits.includes(WIN_FRUIT));
+
+        const card=document.createElement('article');
+        card.className='sign-card'+(isWinCard?' is-winner-card':'');
+
+        if(revealedFruits){
+          const badge=document.createElement('span');
+          badge.className='sign-card-fruit'+(isWinCard?' is-win':'');
+          badge.setAttribute('aria-hidden','true');
+          badge.textContent=revealedFruits.join(' ');
+          card.append(badge);
+        }
+
+        const b=document.createElement('button');b.className='sign-open';b.type='button';b.setAttribute('aria-label','Открыть '+title(x));
+        const image=document.createElement(x.type==='video'?'video':'img');
+        if(x.type==='video'){
+          image.muted=true;image.defaultMuted=true;image.autoplay=true;image.loop=true;image.playsInline=true;image.preload='auto';image.poster=x.poster;image.src=x.preview;image.setAttribute('aria-hidden','true');
+        }else{image.src=x.poster;image.loading='lazy';image.decoding='async';image.alt=title(x)}
+        b.append(image);b.addEventListener('click',()=>{trigger=b;openAt(i)});
+        card.append(b);grid.append(card);
+      });
+      endNote.textContent='Это все '+list.length+' '+noun(list.length,['материал','материала','материалов'])+'. Нашли свой? Нажмите на карточку, чтобы открыть и скачать оригинал на память.';
+      endNote.hidden=false;
+      if(!dialog.open)previews(true);
+    }
+
+    /* Живые обложки альбомов: плавный кроссфейд с мягким зумом (только фото-сигны) */
+    const coverTimers=[];
+    function stopCoverLoops(){
+      while(coverTimers.length)clearInterval(coverTimers.pop());
+    }
+    function startCoverLoops(){
+      stopCoverLoops();
+      if(isAnimOff()||document.hidden||albumGrid.hidden)return;
+      for(const card of albumGrid.querySelectorAll('.sign-album[data-posters]')){
+        const posters=JSON.parse(card.dataset.posters||'[]');
+        if(posters.length<2)continue;
+        const delay=Number(card.dataset.idx||0)*1250;
+        let step=0;
+        const run=()=>{
+          if(isAnimOff()||albumGrid.hidden||document.hidden)return;
+          step=(step+1)%posters.length;
+          const wrap=card.querySelector('.sign-album-media');
+          const current=wrap?.querySelector('img.is-current');
+          if(!wrap||!current)return;
+          const next=document.createElement('img');
+          next.alt='';
+          next.decoding='async';
+          next.onload=()=>{
+            if(isAnimOff()||!wrap.isConnected)return;
+            const startFade=()=>{
+              if(isAnimOff()||!wrap.isConnected)return;
+              wrap.append(next);
+              next.classList.add('is-current');
+              current.classList.remove('is-current');
+              current.classList.add('is-fading-out');
+              if(typeof next.animate==='function'){
+                next.animate([{opacity:0},{opacity:1}],{duration:1200,easing:'ease-in-out',fill:'forwards'});
+                current.animate([{opacity:1},{opacity:0}],{duration:1200,easing:'ease-in-out',fill:'forwards'});
+              }
+              setTimeout(()=>{
+                if(current.isConnected)current.remove();
+              },1250);
+            };
+            if(typeof next.decode==='function'){
+              next.decode().then(startFade,startFade);
+            }else{
+              startFade();
+            }
+          };
+          next.src=posters[step];
+        };
+        const startTimeout=setTimeout(()=>{
+          run();
+          coverTimers.push(setInterval(run,4600));
+        },2600+delay);
+        coverTimers.push(startTimeout);
+      }
+    }
+
+    function filter(f){list=f==='all'?album.items:album.items.filter(x=>x.type===f);for(const b of filters)b.setAttribute('aria-pressed',String(b.dataset.signFilter===f));render()}
+
+    function openAlbum(a,button,opts={}){
+      const {pushHistory=true}=opts;
+      stopCoverLoops();
+      album=a;
+      if(button)albumTrigger=button;
+      albumTitle.textContent=dateLabel(a.date);
+      albumGrid.hidden=true;
+      gallery.hidden=false;
+      updateGameStatusUI();
+      filter('all');
+      document.getElementById('sign-back').focus({preventScroll:true});
+      if(pushHistory){
+        try{
+          const hash='#album-'+encodeURIComponent(a.date);
+          if(history.state?.signAlbum!==a.date||history.state?.signItem){
+            history.pushState({signAlbum:a.date},'',hash);
+          }
+        }catch{}
+      }
+    }
+
+    function showAlbums(opts={}){
+      const {syncHistory=false}=opts;
+      openRequestId++;
+      stopRollTimers();
+      clearCardLoading();
+      if(dialog.open){
+        closingFromPopstate=true;
+        dialog.close();
+      }
+      previews(false);
+      grid.replaceChildren();
+      endNote.hidden=true;
+      gallery.hidden=true;
+      albumGrid.hidden=false;
+      album=null;
+      list=[];
+      startCoverLoops();
+      albumTrigger?.focus({preventScroll:true});
+      if(syncHistory){
+        try{
+          if(location.hash.startsWith('#album-')){
+            history.replaceState(null,'',location.pathname+location.search);
+          }
+        }catch{}
+      }
+    }
+
+    albums.forEach((a,idx)=>{
+      const button=document.createElement('button');button.type='button';button.className='sign-album';button.dataset.idx=String(idx);
+      button.setAttribute('data-spotlight','');
+      const videoPosters=new Set(a.items.filter(x=>x.type==='video').map(x=>x.poster).filter(Boolean));
+      const safeCover=a.cover&&!videoPosters.has(a.cover)?a.cover:null;
+      const photoPosters=a.items.filter(x=>x.type!=='video').map(x=>x.poster).filter(Boolean);
+      const animPosters=[...new Set([safeCover,...photoPosters].filter(Boolean))].slice(0,3);
+      const posters=animPosters.length>=2?animPosters:[a.cover||photoPosters[0]||a.items[0]?.poster].filter(Boolean);
+      button.dataset.posters=JSON.stringify(posters);
+
+      if(idx===0){
+        const badge=document.createElement('span');badge.className='sign-new-badge';
+        badge.innerHTML='<span class="emoji" aria-hidden="true">🍓</span> Новое';
+        button.append(badge);
+      }
+
+      const mediaWrap=document.createElement('span');mediaWrap.className='sign-album-media';
+      const image=document.createElement('img');image.src=posters[0]||'';image.alt='';image.className='is-current';image.loading='lazy';image.decoding='async';
+      mediaWrap.append(image);
+
+      const info=document.createElement('span');info.className='sign-album-info';
+      const heading=document.createElement('strong');heading.textContent=dateLabel(a.date);
+      const summary=document.createElement('span');summary.textContent=a.items.length+' '+noun(a.items.length,['материал','материала','материалов']);
+      info.append(heading,summary);
+
+      button.append(mediaWrap,info);
+      button.addEventListener('click',()=>{
+        window.ClubnikaAnim?.burst?.(button,{icons:['🍓','♫','✦','✨'],count:4});
+        openAlbum(a,button,{pushHistory:true});
+      });
+      albumGrid.append(button);
+    });
+
+    if(!albums.length){const p=document.createElement('p');p.textContent='Пока нет альбомов.';albumGrid.append(p)}
+
+    /* Разбор хеша #album-YYYY-MM-DD[&item=ID] */
+    function parseRouteHash(hashStr){
+      if(!hashStr||!hashStr.startsWith('#album-'))return null;
+      const raw=hashStr.slice(7);
+      const [datePart,rest]=raw.split('&item=');
+      return {
+        date:decodeURIComponent(datePart||''),
+        itemId:rest?decodeURIComponent(rest):null
+      };
+    }
+
+    /* Поддержка кнопки «Назад»:
+       1) из полноэкранной сигны -> обратно в галерею альбома
+       2) из галереи альбома -> к списку всех альбомов */
+    window.addEventListener('popstate',e=>{
+      const parsed=parseRouteHash(location.hash);
+      const stateDate=e.state?.signAlbum||parsed?.date||null;
+      const stateItemId=e.state?.signItem||parsed?.itemId||null;
+      const targetAlbum=findAlbumByDate(stateDate);
+
+      if(targetAlbum){
+        if(album?.date!==targetAlbum.date){
+          openAlbum(targetAlbum,null,{pushHistory:false});
+        }
+        if(stateItemId){
+          const itemIdx=list.findIndex(it=>it.id===stateItemId);
+          if(itemIdx>=0&&(!dialog.open||selected!==itemIdx)){
+            openAt(itemIdx,'',{pushHistory:false});
+          }
+        }else if(dialog.open){
+          closingFromPopstate=true;
+          dialog.close();
+        }
+      }else if(album){
+        showAlbums({syncHistory:false});
+      }
+    });
+
+    const initialRoute=parseRouteHash(location.hash);
+    if(initialRoute?.date){
+      const initialAlbum=findAlbumByDate(initialRoute.date);
+      if(initialAlbum){
+        try{history.replaceState({signAlbum:initialAlbum.date},'','#album-'+encodeURIComponent(initialAlbum.date))}catch{}
+        openAlbum(initialAlbum,null,{pushHistory:false});
+        if(initialRoute.itemId){
+          const itemIdx=list.findIndex(it=>it.id===initialRoute.itemId);
+          if(itemIdx>=0)openAt(itemIdx,'',{pushHistory:true});
+        }
+      }
+    }
+
+    /* Переключатель мини-игры «Найди клубничку» */
+    gameToggle?.addEventListener('click',()=>{
+      gameEnabled=!gameEnabled;
+      updateGameStatusUI();
+      render();
+      if(gameEnabled){
+        window.ClubnikaAnim?.burst?.(gameToggle,{icons:['🍓','✨','🍒','🍑'],count:5});
+      }
+    });
+
+    window.ClubnikaAnim?.refresh?.();
+
+    startCoverLoops();
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)stopCoverLoops();
+      else startCoverLoops();
+    });
+    document.addEventListener('clubnika:animchange',()=>{
+      if(isAnimOff())stopCoverLoops();
+      else startCoverLoops();
+    });
+
+    /* Навигация, свайпы на смартфоне и благодарность при скачивании */
+    for(const b of filters)b.addEventListener('click',()=>filter(b.dataset.signFilter));
+    document.getElementById('sign-back').onclick=()=>{
+      if(history.state?.signAlbum&&!history.state?.signItem){
+        history.back();
+      }else{
+        showAlbums({syncHistory:true});
+      }
+    };
+    document.getElementById('sign-close').onclick=()=>dialog.close();
+    document.getElementById('sign-prev').onclick=()=>openAt(selected-1,'slide-right');
+    document.getElementById('sign-next').onclick=()=>openAt(selected+1,'slide-left');
+
+    let touchStartX=0,touchStartY=0;
+    media.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1)return;
+      touchStartX=e.touches[0].clientX;
+      touchStartY=e.touches[0].clientY;
+    },{passive:true});
+
+    media.addEventListener('touchend',e=>{
+      if(!e.changedTouches.length||list.length<2)return;
+      const dx=e.changedTouches[0].clientX-touchStartX;
+      const dy=e.changedTouches[0].clientY-touchStartY;
+      if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy))return;
+      if(dx<0){
+        openAt(selected+1,'slide-left');
+      }else{
+        openAt(selected-1,'slide-right');
+      }
+    },{passive:true});
+
+    dialog.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft')openAt(selected-1,'slide-right');
+      else if(e.key==='ArrowRight')openAt(selected+1,'slide-left');
+    });
+
+    const toast=document.createElement('div');
+    toast.className='sign-thanks-toast';
+    toast.setAttribute('role','status');
+    toast.innerHTML='<span class="emoji" aria-hidden="true">🍓</span><span>Сигна сохранена на память! Спасибо, что ты с нами!</span>';
+    document.body.append(toast);
+
+    let toastTimer=null;
+    document.getElementById('sign-original')?.addEventListener('click',e=>{
+      const btn=e.currentTarget;
+      window.ClubnikaAnim?.burst?.(btn,{icons:['🍓','♫','✨','✦'],count:5});
+      toast.classList.add('is-shown');
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>toast.classList.remove('is-shown'),3600);
+    });
+
+    dialog.addEventListener('close',()=>{
+      openRequestId++;
+      stopRollTimers();
+      clearCardLoading();
+      media.classList.remove('is-loading');
+      media.replaceChildren();
+      gameStage.hidden=true;
+      dialog.classList.remove('is-game-win');
+      previews(true);
+      trigger?.focus({preventScroll:true});
+
+      const fromPop=closingFromPopstate;
+      closingFromPopstate=false;
+      if(!fromPop&&history.state?.signItem){
+        try{history.back();}catch{}
+      }
+    });
+    dialog.addEventListener('click',e=>{if(e.target===dialog&&e.offsetX<0)dialog.close()});
+    })();
+    </script>
+  </Fragment>
+</Layout>

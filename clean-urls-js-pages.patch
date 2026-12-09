@@ -1,0 +1,191 @@
+diff --git a/public/js/news.js b/public/js/news.js
+--- a/public/js/news.js
++++ b/public/js/news.js
+@@ -2,7 +2,15 @@
+ (() => {
+   'use strict';
+ 
+-  const DATA_URL = './data/news-posts.json';
+-  const STATISTICS_URL = './data/daily-news.json';
++  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
++  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
++  const resolveAsset = val => {
++    const clean = safeUrl(val);
++    if (!clean) return '';
++    return /^(?:https?:)?\/\//i.test(clean) ? clean : siteUrl(clean);
++  };
++
++  const DATA_URL = siteUrl('data/news-posts.json');
++  const STATISTICS_URL = siteUrl('data/daily-news.json');
+   const PAGE_SIZE = 6;
+   const ENABLE_VK = false; // Временно отключить ВК
+@@ -63,13 +71,13 @@
+       return {
+         type: 'statistics', key: String(raw.id || `stats_${idx}`), order: idx,
+         timestamp, title, paragraphs: Array.isArray(raw.paragraphs) ? raw.paragraphs.filter(p => typeof p === 'string') : [],
+-        url: /^https:\/\//i.test(url) ? url : raw.category === 'release' ? './release.html' : ''
++        url: /^https:\/\//i.test(url) ? url : raw.category === 'release' ? siteUrl('release/') : ''
+       };
+     }
+ 
+     // 1. Запись сообщества YouTube
+     if (kind === 'youtube' || (!raw.ownerId && !raw.owner_id && !raw.embed && /youtube\.com|youtu\.be/i.test(url))) {
+-      const image = safeUrl(raw.image || raw.photo || raw.thumb);
++      const image = resolveAsset(raw.image || raw.photo || raw.thumb);
+       const postUrl = url || 'https://www.youtube.com/@nikamoiseeva/posts';
+       if (!image) return null;
+ 
+@@ -85,5 +93,5 @@
+ 
+     // 2. Виджет поста ВКонтакте (временно отключён)
+     if (kind === 'vk' && /^https:\/\/(?:www\.)?vk\.(?:com|ru)\/wall-?\d+_\d+$/i.test(url) && /^img\/news\/[\w./-]+$/u.test(raw.image || '') && !raw.image.split('/').includes('..')) {
+-      return { type: 'vk-image', key: `vk_image_${idx}`, order: idx, timestamp, image: raw.image, url };
++      return { type: 'vk-image', key: `vk_image_${idx}`, order: idx, timestamp, image: siteUrl(raw.image), url };
+     }
+@@ -253,5 +261,5 @@
+       posts.set(album.date, {
+         type: 'signs', key: `signs_${album.date}`, order: 0, timestamp,
+-        date: album.date, image: safeUrl(album.cover), photos, videos,
+-        url: `./signs.html#album-${album.date}`
++        date: album.date, image: resolveAsset(album.cover), photos, videos,
++        url: siteUrl(`signs/#album-${album.date}`)
+       });
+diff --git a/public/js/originals.js b/public/js/originals.js
+--- a/public/js/originals.js
++++ b/public/js/originals.js
+@@ -1,4 +1,7 @@
+ (()=>{
++ const rootUrl=document.currentScript?.src?new URL('../',document.currentScript.src):new URL('./',location.href);
++ const siteUrl=(path='')=>window.nikaUrl?window.nikaUrl(path):new URL(String(path).replace(/^\/+/, ''),rootUrl).href;
++ const resolveAsset=val=>{const s=String(val||'').trim();return !s?'':/^(?:https?:)?\/\//i.test(s)?s:siteUrl(s);};
+  const release=window.NikaSiteConfig?.release;
+  const listenLinks=window.NikaSiteConfig?.originalSongLinks||{};
+  const songs=(window.NikaSiteConfig?.originalSongOrder||[]).filter(title=>title===release?.title||title in listenLinks||title==='Письмецо');
+@@ -19,14 +22,14 @@
+  grid.replaceChildren();
+  for(const title of songs){
+   const videos=clips.filter(c=>c.type==='original'&&c.song===title).sort((a,b)=>(b.views||0)-(a.views||0));
+-  const shortsURL='videos.html?type=original&song='+encodeURIComponent(title);
++  const shortsURL=siteUrl('videos/?type=original&song='+encodeURIComponent(title));
+   const premiere=title===release?.title;
+-  const card=el('article','original-card'+(premiere?' original-premiere':''));const cover=premiere?link('','release.html','original-cover'):videos.length?link('',shortsURL,'original-cover'):el('div','original-cover','♫');
++  const card=el('article','original-card'+(premiere?' original-premiere':''));const cover=premiere?link('',siteUrl('release/'),'original-cover'):videos.length?link('',shortsURL,'original-cover'):el('div','original-cover','♫');
+   if(title==='Письмецо')card.id='pismetso';
+-  if(premiere){cover.setAttribute('aria-label','О премьере песни '+title);const img=el('img');img.alt='';img.src=release.cover;cover.append(img);}
+-  else if(title==='Письмецо'){const img=el('img');img.alt='Обложка песни Письмецо';img.src='img/pismetso.png';img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
+-  else if(videos.length){cover.setAttribute('aria-label','Смотреть сниппеты песни '+title);cover.textContent='♫';const img=el('img');img.alt='';img.src=videos[0].thumbnail||(platform==='vk'?'img/vk-clips-placeholder.svg':'https://i.ytimg.com/vi/'+videos[0].id+'/hqdefault.jpg');img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
++  if(premiere){cover.setAttribute('aria-label','О премьере песни '+title);const img=el('img');img.alt='';img.src=resolveAsset(release.cover);cover.append(img);}
++  else if(title==='Письмецо'){const img=el('img');img.alt='Обложка песни Письмецо';img.src=siteUrl('img/pismetso.png');img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
++  else if(videos.length){cover.setAttribute('aria-label','Смотреть сниппеты песни '+title);cover.textContent='♫';const img=el('img');img.alt='';img.src=resolveAsset(videos[0].thumbnail)||(platform==='vk'?siteUrl('img/vk-clips-placeholder.svg'):'https://i.ytimg.com/vi/'+videos[0].id+'/hqdefault.jpg');img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
+   const copy=el('div','original-card-copy');if(premiere)copy.append(el('span','original-premiere-badge','✦ Премьера'));copy.append(el('h3','',title));if(!videos.length&&!premiere)copy.append(el('small','','Можно заказать на эфире'));
+   const info=history[title];if(info){const date=el('time','original-date',info.date);date.dateTime=info.datetime;copy.append(date,el('p','original-description',info.description));}
+-  const actions=el('div','original-card-actions');if(premiere){if(release.presave){const presave=link('Поддержать премьеру',release.presave,'original-button primary');presave.target='_blank';presave.rel='noopener noreferrer';presave.dataset.analyticsPresave='true';actions.append(presave);}if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('О премьере','release.html'));}else{if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('♫ Заказать','songs.html?filter=original&q='+encodeURIComponent(title),'original-button primary'));}
++  const actions=el('div','original-card-actions');if(premiere){if(release.presave){const presave=link('Поддержать премьеру',release.presave,'original-button primary');presave.target='_blank';presave.rel='noopener noreferrer';presave.dataset.analyticsPresave='true';actions.append(presave);}if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('О премьере',siteUrl('release/')));}else{if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('♫ Заказать',siteUrl('songs/?filter=original&q='+encodeURIComponent(title)),'original-button primary'));}
+   if(listenLinks[title]){const listen=link('Слушать',listenLinks[title]);listen.target='_blank';listen.rel='noopener noreferrer';actions.append(listen);}
+diff --git a/public/js/performances.js b/public/js/performances.js
+--- a/public/js/performances.js
++++ b/public/js/performances.js
+@@ -1,4 +1,6 @@
+ (() => {
++  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
++  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
+   const tabs = [...document.querySelectorAll('.video-tabs [role="tab"]')];
+   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+   if (!tabs.length || panels.some(panel => !panel) || !panels.some(panel => panel.id === 'performances')) return;
+@@ -22,7 +24,7 @@
+   function coverFor(stream) {
+     const cover = typeof stream.cover === 'string' ? stream.cover : '';
+     const localPath = `img/stream-covers/${stream.videoId}.`;
+-    if (cover.startsWith(localPath) && /^(?:jpe?g|png|webp|avif)$/i.test(cover.slice(localPath.length))) return cover;
++    if (cover.startsWith(localPath) && /^(?:jpe?g|png|webp|avif)$/i.test(cover.slice(localPath.length))) return siteUrl(cover);
+     if (/^https:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\//i.test(cover)) return cover;
+     return `https://i.ytimg.com/vi/${stream.videoId}/hqdefault.jpg`;
+   }
+@@ -114,7 +116,7 @@
+       const songPage=window.NikaPerformancePages?.[group.id];
+-      if(songPage&&/^music\/[a-z0-9-]+\.html$/.test(songPage)){
++      if(songPage&&/^music\/[a-z0-9-]+(?:\.html|\/)?$/.test(songPage)){
+         const info=make('a','performance-song-info','О песне →');
+-        info.href=songPage;
++        info.href=siteUrl(songPage.replace(/\.html$/i,'/').replace(/\/?$/,'/'));
+         info.setAttribute('aria-label',`О песне: ${group.song}`);
+         card.append(info);
+       }
+@@ -132,4 +134,4 @@
+     count.textContent = 'Загрузка архива…';
+     try {
+-      const response = await fetch('data/performances.json',{cache:'no-cache'});
++      const response = await fetch(siteUrl('data/performances.json'),{cache:'no-cache'});
+       if (!response.ok) throw new Error('Archive unavailable');
+diff --git a/public/js/shorts.js b/public/js/shorts.js
+--- a/public/js/shorts.js
++++ b/public/js/shorts.js
+@@ -1,3 +1,6 @@
+ (() => {
++  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
++  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
++  const resolveAsset = val => { const s = String(val || '').trim(); return !s ? '' : /^(?:https?:)?\/\//i.test(s) ? s : siteUrl(s); };
+   const grid = document.getElementById('shorts-grid');
+   if (typeof shortsCatalog === 'undefined') return;
+@@ -49,5 +52,5 @@
+     const preview = make('span', 'short-preview');
+     const img = make('img');
+-    const fallback = vk ? 'img/vk-clips-placeholder.svg' : `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+-    img.src = item.thumbnail || fallback;
++    const fallback = vk ? siteUrl('img/vk-clips-placeholder.svg') : `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
++    img.src = resolveAsset(item.thumbnail) || fallback;
+     img.addEventListener('error', () => { if (img.src !== new URL(fallback,document.baseURI).href) img.src = fallback; }, {once: true});
+@@ -66,8 +69,8 @@
+     const songPage = window.NikaSongPages?.[item.id];
+-    if (songPage && /^music\/[a-z0-9-]+\.html$/.test(songPage)) {
++    if (songPage && /^music\/[a-z0-9-]+(?:\.html|\/)?$/.test(songPage)) {
+       const wrapper = make('div', 'short-card-with-info');
+       const info = make('a', 'short-song-info', 'О песне →');
+-      info.href = songPage;
++      info.href = siteUrl(songPage.replace(/\.html$/i, '/').replace(/\/?$/, '/'));
+       info.setAttribute('aria-label', `О песне: ${displayTitle}`);
+       wrapper.append(link, info);
+       return wrapper;
+@@ -112,3 +115,3 @@
+       const img = make('img');
+-      img.src = item.thumbnail || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
++      img.src = resolveAsset(item.thumbnail) || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+       img.alt = '';
+@@ -232,5 +235,5 @@
+   syncFilters();
+   syncPlatform();
+   if(tabCount&&!isVk())loadVkClips().then(()=>window.NikaVideoPreference?.setCatalogCounts('translations',{youtube:displayed.length,vk:vkReady?vkClips.length:null}));
+-  fetch('data/shorts-titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(titles=>{for(const [id,title] of Object.entries(titles||{}))if(typeof title==='string'&&title.trim())manualTitles[id]=title.trim();render();}).catch(()=>{});
++  fetch(siteUrl('data/shorts-titles.json'),{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(titles=>{for(const [id,title] of Object.entries(titles||{}))if(typeof title==='string'&&title.trim())manualTitles[id]=title.trim();render();}).catch(()=>{});
+ })();
+diff --git a/public/js/video-analytics.js b/public/js/video-analytics.js
+--- a/public/js/video-analytics.js
++++ b/public/js/video-analytics.js
+@@ -14,4 +14,4 @@
+   const emit = (event, data = {}) => {
+     if (!window.NikaCookieConsent?.allowsAnalytics()) return;
+-    const payload = {event, source_page: 'videos.html'};
++    const payload = {event, source_page: 'videos'};
+     for (const field of fields) payload[field] = clean(data[field]);
+diff --git a/public/js/video-fragment-player.js b/public/js/video-fragment-player.js
+--- a/public/js/video-fragment-player.js
++++ b/public/js/video-fragment-player.js
+@@ -1,6 +1,8 @@
+ (() => {
+   'use strict';
+ 
+-  const PERFORMANCES_URL = 'data/performances.json';
++  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
++  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
++  const PERFORMANCES_URL = siteUrl('data/performances.json');
+ 
+   const PAGE_SIZE = 40;
+@@ -93,6 +95,6 @@
+     if (!analyticsOpened) {
+       analyticsOpened = true;
+-      layer.push({ event: 'vfp_open', source_page: 'video-player.html', platform });
++      layer.push({ event: 'vfp_open', source_page: 'video-player', platform });
+     }
+     if (event === 'vfp_open') return true;
+-    layer.push({ event, source_page: 'video-player.html', platform: track?.platform || platform,
++    layer.push({ event, source_page: 'video-player', platform: track?.platform || platform,

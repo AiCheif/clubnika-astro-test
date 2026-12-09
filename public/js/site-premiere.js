@@ -1,12 +1,16 @@
 /* Карточка анонса премьеры. */
 (()=>{
   const script=document.currentScript;
+  const rootUrl=script?.src?new URL('../',script.src):new URL('./',location.href);
+  const siteUrl=(path='')=>window.nikaUrl?window.nikaUrl(path):new URL(String(path).replace(/^\/+/, ''),rootUrl).href;
+  const resolveAsset=val=>{const s=String(val||'').trim();return !s?'':/^(?:https?:)?\/\//i.test(s)?s:siteUrl(s);};
   const config=window.NikaSiteConfig;
   const release=config?.release;
   if(!release)return;
+  const releaseUrl=release.pageUrl||siteUrl('release/');
   script.insertAdjacentHTML('beforebegin', `<section id="news" class="home-premiere-section" aria-label="Анонс новой песни">
   <div class="premiere-banner home-premiere">
-    <a class="premiere-details-link" href="release.html" aria-label="О премьере песни"></a>
+    <a class="premiere-details-link" href="${releaseUrl}" aria-label="О премьере песни"></a>
     <img class="premiere-cover" alt="" width="1120" height="1120">
     <div class="premiere-copy">
       <div class="premiere-status"><div class="premiere-flag">СКОРО ПРЕМЬЕРА</div><time class="premiere-date" hidden></time></div>
@@ -22,8 +26,9 @@
   const cta=card.querySelector('.premiere-cta');
   card.querySelector('.premiere-details-link').setAttribute('aria-label','О премьере песни «'+release.title+'»');
   const image=card.querySelector('img');
-  image.src=release.cover;
-  if(release.cover)card.style.setProperty('--premiere-cover',`url(${JSON.stringify(new URL(release.cover,location.href).href)})`);
+  const coverUrl=resolveAsset(release.cover);
+  image.src=coverUrl;
+  if(coverUrl)card.style.setProperty('--premiere-cover',`url(${JSON.stringify(coverUrl)})`);
   image.alt='Обложка сингла «'+release.title+'»';
   card.querySelector('h2').textContent=release.title;
   const date=card.querySelector('.premiere-date');

@@ -13,7 +13,7 @@
   const clean = value => typeof value === 'string' ? value.trim().slice(0, 100) : null;
   const emit = (event, data = {}) => {
     if (!window.NikaCookieConsent?.allowsAnalytics()) return;
-    const payload = {event, source_page: 'videos.html'};
+    const payload = {event, source_page: 'videos'};
     for (const field of fields) payload[field] = clean(data[field]);
     if (!payload.video_section) return;
     window.dataLayer = window.dataLayer || [];

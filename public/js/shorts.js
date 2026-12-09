@@ -1,4 +1,7 @@
 (() => {
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
+  const resolveAsset = val => { const s = String(val || '').trim(); return !s ? '' : /^(?:https?:)?\/\//i.test(s) ? s : siteUrl(s); };
   const grid = document.getElementById('shorts-grid');
   if (typeof shortsCatalog === 'undefined') return;
   const {items, updated} = shortsCatalog;
@@ -49,8 +52,8 @@
     link.dataset.videoMeta = category(item);
     const preview = make('span', 'short-preview');
     const img = make('img');
-    const fallback = vk ? 'img/vk-clips-placeholder.svg' : `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
-    img.src = item.thumbnail || fallback;
+    const fallback = vk ? siteUrl('img/vk-clips-placeholder.svg') : `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+    img.src = resolveAsset(item.thumbnail) || fallback;
     img.addEventListener('error', () => { if (img.src !== new URL(fallback,document.baseURI).href) img.src = fallback; }, {once: true});
     img.alt = '';
     img.loading = 'lazy';
@@ -64,10 +67,10 @@
     if (Number.isFinite(views)) copy.append(make('span', 'short-views', `${formatViews(views)} просмотров`));
     link.append(preview, copy);
     const songPage = window.NikaSongPages?.[item.id];
-    if (songPage && /^music\/[a-z0-9-]+\.html$/.test(songPage)) {
+    if (songPage && /^music\/[a-z0-9-]+(?:\.html|\/)?$/.test(songPage)) {
       const wrapper = make('div', 'short-card-with-info');
       const info = make('a', 'short-song-info', 'О песне →');
-      info.href = songPage;
+      info.href = siteUrl(songPage.replace(/\.html$/i, '/').replace(/\/?$/, '/'));
       info.setAttribute('aria-label', `О песне: ${displayTitle}`);
       wrapper.append(link, info);
       return wrapper;
@@ -115,7 +118,7 @@
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       const img = make('img');
-      img.src = item.thumbnail || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
+      img.src = resolveAsset(item.thumbnail) || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`;
       img.alt = '';
       img.loading = 'lazy';
       const text = make('span', 'daily-song-copy');
@@ -272,5 +275,5 @@
   syncFilters();
   syncPlatform();
   if(tabCount&&!isVk())loadVkClips().then(()=>window.NikaVideoPreference?.setCatalogCounts('translations',{youtube:displayed.length,vk:vkReady?vkClips.length:null}));
-  fetch('data/shorts-titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(titles=>{for(const [id,title] of Object.entries(titles||{}))if(typeof title==='string'&&title.trim())manualTitles[id]=title.trim();render();}).catch(()=>{});
+  fetch(siteUrl('data/shorts-titles.json'),{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(titles=>{for(const [id,title] of Object.entries(titles||{}))if(typeof title==='string'&&title.trim())manualTitles[id]=title.trim();render();}).catch(()=>{});
 })();

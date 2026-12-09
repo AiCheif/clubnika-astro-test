@@ -1,4 +1,7 @@
 (()=>{
+ const rootUrl=document.currentScript?.src?new URL('../',document.currentScript.src):new URL('./',location.href);
+ const siteUrl=(path='')=>window.nikaUrl?window.nikaUrl(path):new URL(String(path).replace(/^\/+/, ''),rootUrl).href;
+ const resolveAsset=val=>{const s=String(val||'').trim();return !s?'':/^(?:https?:)?\/\//i.test(s)?s:siteUrl(s);};
  const release=window.NikaSiteConfig?.release;
  const listenLinks=window.NikaSiteConfig?.originalSongLinks||{};
  const songs=(window.NikaSiteConfig?.originalSongOrder||[]).filter(title=>title===release?.title||title in listenLinks||title==='Письмецо');
@@ -19,16 +22,17 @@
  grid.replaceChildren();
  for(const title of songs){
   const videos=clips.filter(c=>c.type==='original'&&c.song===title).sort((a,b)=>(b.views||0)-(a.views||0));
-  const shortsURL='videos.html?type=original&song='+encodeURIComponent(title);
+  const shortsURL=siteUrl('videos/?type=original&song='+encodeURIComponent(title));
   const premiere=title===release?.title;
-  const card=el('article','original-card'+(premiere?' original-premiere':''));const cover=premiere?link('','release.html','original-cover'):videos.length?link('',shortsURL,'original-cover'):el('div','original-cover','♫');
+  const releaseUrl=release?.pageUrl||siteUrl('release/');
+  const card=el('article','original-card'+(premiere?' original-premiere':''));const cover=premiere?link('',releaseUrl,'original-cover'):videos.length?link('',shortsURL,'original-cover'):el('div','original-cover','♫');
   if(title==='Письмецо')card.id='pismetso';
-  if(premiere){cover.setAttribute('aria-label','О премьере песни '+title);const img=el('img');img.alt='';img.src=release.cover;cover.append(img);}
-  else if(title==='Письмецо'){const img=el('img');img.alt='Обложка песни Письмецо';img.src='img/pismetso.png';img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
-  else if(videos.length){cover.setAttribute('aria-label','Смотреть сниппеты песни '+title);cover.textContent='♫';const img=el('img');img.alt='';img.src=videos[0].thumbnail||(platform==='vk'?'img/vk-clips-placeholder.svg':'https://i.ytimg.com/vi/'+videos[0].id+'/hqdefault.jpg');img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
+  if(premiere){cover.setAttribute('aria-label','О премьере песни '+title);const img=el('img');img.alt='';img.src=resolveAsset(release.cover);cover.append(img);}
+  else if(title==='Письмецо'){const img=el('img');img.alt='Обложка песни Письмецо';img.src=siteUrl('img/pismetso.png');img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
+  else if(videos.length){cover.setAttribute('aria-label','Смотреть сниппеты песни '+title);cover.textContent='♫';const img=el('img');img.alt='';img.src=resolveAsset(videos[0].thumbnail)||(platform==='vk'?siteUrl('img/vk-clips-placeholder.svg'):'https://i.ytimg.com/vi/'+videos[0].id+'/hqdefault.jpg');img.loading='lazy';img.addEventListener('error',()=>img.remove());cover.append(img);}
   const copy=el('div','original-card-copy');if(premiere)copy.append(el('span','original-premiere-badge','✦ Премьера'));copy.append(el('h3','',title));if(!videos.length&&!premiere)copy.append(el('small','','Можно заказать на эфире'));
   const info=history[title];if(info){const date=el('time','original-date',info.date);date.dateTime=info.datetime;copy.append(date,el('p','original-description',info.description));}
-  const actions=el('div','original-card-actions');if(premiere){if(release.presave){const presave=link('Поддержать премьеру',release.presave,'original-button primary');presave.target='_blank';presave.rel='noopener noreferrer';presave.dataset.analyticsPresave='true';actions.append(presave);}if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('О премьере','release.html'));}else{if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('♫ Заказать','songs.html?filter=original&q='+encodeURIComponent(title),'original-button primary'));}
+  const actions=el('div','original-card-actions');if(premiere){if(release.presave){const presave=link('Поддержать премьеру',release.presave,'original-button primary');presave.target='_blank';presave.rel='noopener noreferrer';presave.dataset.analyticsPresave='true';actions.append(presave);}if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('О премьере',releaseUrl));}else{if(videos.length)actions.append(link('▶ Сниппеты ('+videos.length+')',shortsURL));actions.append(link('♫ Заказать',siteUrl('songs/?filter=original&q='+encodeURIComponent(title)),'original-button primary'));}
   if(listenLinks[title]){const listen=link('Слушать',listenLinks[title]);listen.target='_blank';listen.rel='noopener noreferrer';actions.append(listen);}
   if(info?.video){const video=link(platform==='vk'?'Только YouTube':'Видео',info.video);video.target='_blank';video.rel='noopener noreferrer';Object.assign(video.dataset,{videoId:new URL(info.video).searchParams.get('v'),videoPlatform:'youtube',videoType:'stream',videoTitle:title,videoPlayer:'always'});actions.append(video);}
   copy.append(actions);card.append(cover,copy);grid.append(card);

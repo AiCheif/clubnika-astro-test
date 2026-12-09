@@ -2,8 +2,16 @@
 (() => {
   'use strict';
 
-  const DATA_URL = './data/news-posts.json';
-  const STATISTICS_URL = './data/daily-news.json';
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
+  const resolveAsset = val => {
+    const clean = safeUrl(val);
+    if (!clean) return '';
+    return /^(?:https?:)?\/\//i.test(clean) ? clean : siteUrl(clean);
+  };
+
+  const DATA_URL = siteUrl('data/news-posts.json');
+  const STATISTICS_URL = siteUrl('data/daily-news.json');
   const PAGE_SIZE = 6;
   const ENABLE_VK = false; // Временно отключить ВК
 
@@ -63,13 +71,13 @@
       return {
         type: 'statistics', key: String(raw.id || `stats_${idx}`), order: idx,
         timestamp, title, paragraphs: Array.isArray(raw.paragraphs) ? raw.paragraphs.filter(p => typeof p === 'string') : [],
-        url: /^https:\/\//i.test(url) ? url : raw.category === 'release' ? './release.html' : ''
+        url: /^https:\/\//i.test(url) ? url : raw.category === 'release' ? (window.NikaSiteConfig?.release?.pageUrl || siteUrl('release/')) : ''
       };
     }
 
     // 1. Запись сообщества YouTube
     if (kind === 'youtube' || (!raw.ownerId && !raw.owner_id && !raw.embed && /youtube\.com|youtu\.be/i.test(url))) {
-      const image = safeUrl(raw.image || raw.photo || raw.thumb);
+      const image = resolveAsset(raw.image || raw.photo || raw.thumb);
       const postUrl = url || 'https://www.youtube.com/@nikamoiseeva/posts';
       if (!image) return null;
 
@@ -85,7 +93,7 @@
 
     // 2. Виджет поста ВКонтакте (временно отключён)
     if (kind === 'vk' && /^https:\/\/(?:www\.)?vk\.(?:com|ru)\/wall-?\d+_\d+$/i.test(url) && /^img\/news\/[\w./-]+$/u.test(raw.image || '') && !raw.image.split('/').includes('..')) {
-      return { type: 'vk-image', key: `vk_image_${idx}`, order: idx, timestamp, image: raw.image, url };
+      return { type: 'vk-image', key: `vk_image_${idx}`, order: idx, timestamp, image: siteUrl(raw.image), url };
     }
     if (!ENABLE_VK) return null;
 
@@ -252,8 +260,8 @@
       const videos = album.items.filter(item => item.type === 'video').length;
       posts.set(album.date, {
         type: 'signs', key: `signs_${album.date}`, order: 0, timestamp,
-        date: album.date, image: safeUrl(album.cover), photos, videos,
-        url: `./signs.html#album-${album.date}`
+        date: album.date, image: resolveAsset(album.cover), photos, videos,
+        url: siteUrl(`signs/#album-${album.date}`)
       });
     }
     return [...posts.values()];

@@ -14,7 +14,7 @@
     const basePath = new URL('./', baseHref).pathname.replace(/\/+$/, '');
     const currentPath = location.pathname.replace(/\/+$/, '');
     const isHome = mode === 'home'
-      || /^index\.html$/i.test(body.dataset.page || '')
+      || /^index(?:\.html)?$/i.test(body.dataset.page || '')
       || currentPath === ''
       || currentPath === '/index.html'
       || currentPath === basePath
@@ -30,8 +30,8 @@
       label: 'Меню Клубнички',
       mascot: { image: 'img/icons/logo-ruby.png', video: '', alt: 'Клубничка' },
       items: [
-        { enabled: true, title: 'Заказать песню', href: 'songs.html', icon: '🎵' },
-        { enabled: true, title: 'Оставить комментарий', href: 'support.html', anchorOnPage: '#comment-section', icon: '💌' }
+        { enabled: true, title: 'Заказать песню', href: 'songs/', icon: '🎵' },
+        { enabled: true, title: 'Оставить комментарий', href: 'support/', anchorOnPage: '#comment-section', icon: '💌' }
       ]
     };
 
@@ -483,8 +483,21 @@
 
       applyMascot(currentMascot);
 
+      const normalizeMenuHref = raw => {
+        const href = safeHref(raw);
+        if (!href || href.startsWith('#') || isExternalUrl(href)) return href;
+        try {
+          const u = new URL(href);
+          if (/\/index\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/\/index\.html$/i, '/');
+          else if (/\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/\.html$/i, '/');
+          return u.href;
+        } catch {
+          return href;
+        }
+      };
+
       const linksMarkup = items.map(item => {
-        const rawHref = safeHref(item.href);
+        const rawHref = normalizeMenuHref(item.href);
         const pageAnchor = safeHref(item.anchorOnPage);
         let href = rawHref;
         if (pageAnchor && pageAnchor.length > 1 && pageAnchor.startsWith('#') && document.getElementById(pageAnchor.slice(1))) {

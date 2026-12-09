@@ -1,7 +1,9 @@
 (() => {
   'use strict';
 
-  const PERFORMANCES_URL = 'data/performances.json';
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
+  const PERFORMANCES_URL = siteUrl('data/performances.json');
 
   const PAGE_SIZE = 40;
 
@@ -92,10 +94,10 @@
     const layer = window.dataLayer = window.dataLayer || [];
     if (!analyticsOpened) {
       analyticsOpened = true;
-      layer.push({ event: 'vfp_open', source_page: 'video-player.html', platform });
+      layer.push({ event: 'vfp_open', source_page: 'video-player', platform });
     }
     if (event === 'vfp_open') return true;
-    layer.push({ event, source_page: 'video-player.html', platform: track?.platform || platform,
+    layer.push({ event, source_page: 'video-player', platform: track?.platform || platform,
       video_id: track?.videoId ?? null, song_title: track?.song?.slice(0, 100) ?? null,
       song_artist: track?.artist?.slice(0, 100) ?? null, fragment_start: track?.start ?? null,
       fragment_duration: track?.duration ?? null, exact_end: track?.exact ?? null,

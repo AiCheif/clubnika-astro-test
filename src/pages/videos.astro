@@ -1,0 +1,85 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Layout
+  title="Переводы песен, каверы и видео — Ника Моисеева"
+  description="Песни на русском языке, переводы мировых хитов, каверы, авторские композиции и записи музыкальных эфиров Ники Моисеевой."
+  ogTitle="Мои видео — Ника Моисеева"
+  ogDescription="Музыкальные шортсы, каверы и песни из эфиров Ники Моисеевой."
+  ogImage="/img/og/videos.jpg"
+  page="videos"
+  bodyClass=""
+  mainClass="wrap shorts-page"
+>
+  <Fragment slot="head">
+    <link rel="stylesheet" href={`${base}/css/shorts.css?v=5`}>
+    <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
+    <link rel="stylesheet" href={`${base}/css/performances.css?v=13`}>
+    <link rel="stylesheet" href={`${base}/css/stream-highlights.css?v=3`}>
+    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
+  </Fragment>
+
+  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
+  <p><a class="outline" href={`${base}/music/`}>♫ Музыкальный каталог — песни и их истории →</a></p>
+  <div class="video-catalog-nav"><div class="video-platform-controls"><span class="platform-switch-label">Смотреть на:</span><div class="platform-switch" role="group" aria-label="Смотреть на"><button type="button" data-catalog-platform="youtube" aria-pressed="false">YouTube <span class="platform-catalog-count">…</span></button><button type="button" data-catalog-platform="vk" aria-pressed="false">VK Видео <span class="platform-catalog-count">…</span></button></div></div>
+  <div class="video-tabs" role="tablist" aria-label="Мои видео"><button id="video-tab-shorts" type="button" role="tab" aria-selected="true" aria-controls="translations">Шортсы <span class="video-tab-count" id="shorts-tab-count">…</span></button><button id="video-tab-performances" type="button" role="tab" aria-selected="false" aria-controls="performances" tabindex="-1">Песни из эфиров <span class="video-tab-count" id="performances-tab-count">…</span></button><button id="video-tab-moments" type="button" role="tab" aria-selected="false" aria-controls="moments" tabindex="-1">Моменты эфиров <span class="video-tab-count" id="moments-tab-count">…</span></button></div></div>
+  <p id="video-platform-notice" class="shorts-count" role="status" hidden>Для этой вкладки каталог VK Видео ещё не подготовлен. Пока доступны записи YouTube.</p>
+  <section class="shorts-section" id="translations" role="tabpanel" aria-labelledby="video-tab-shorts">
+    <div class="sectionhead">
+      <div><div class="eyebrow">ПЕРЕВОДЫ, КАВЕРЫ И АВТОРСКИЕ ПЕСНИ</div><h1>Песни без границ</h1><p>Мировые хиты на русском, любимые песни в новом исполнении и мои авторские композиции.</p></div>
+      <div class="shorts-total"><strong id="shorts-total-number">17,6 млн</strong><span>просмотров роликов YouTube в коллекции</span><small id="shorts-updated">На 29 ноября 2026 г.</small></div>
+    </div>
+    <div class="shorts-controls">
+      <div class="search"><span aria-hidden="true">⌕</span><input id="shorts-search" type="search" placeholder="Найти песню или исполнителя" aria-label="Поиск роликов"></div>
+      <label class="shorts-sort">Сортировка: <select id="shorts-sort"><option value="newest">Сначала новые</option><option value="views">По просмотрам</option><option value="title">По названию</option></select></label>
+    </div>
+    <div class="filters" id="shorts-filters" aria-label="Тип ролика"><button type="button" class="active" data-filter="all" aria-pressed="true">Все</button><button type="button" data-filter="translation" aria-pressed="false">Переводы</button><button type="button" data-filter="cover" aria-pressed="false">Каверы</button><button type="button" data-filter="original" aria-pressed="false">Авторские песни</button><button type="button" data-filter="personal" aria-pressed="false">Личное</button></div><label class="shorts-sort shorts-song-filter" hidden>Песня: <select id="shorts-song"><option value="">Все авторские песни</option></select></label>
+    <p class="shorts-count" id="shorts-count" role="status"></p>
+    <div class="shorts-grid" id="shorts-grid" aria-label="Популярные музыкальные Shorts">
+      <a class="short-card" href="https://www.youtube.com/shorts/tdOAXWflQ1k" data-video-id="tdOAXWflQ1k" data-video-type="short" data-video-title="C.C. Catch — Cause You Are Young" data-video-meta="Перевод песни" target="_blank" rel="noopener noreferrer"><span class="short-preview"><img src="https://i.ytimg.com/vi/tdOAXWflQ1k/hqdefault.jpg" alt="" loading="lazy"><span class="short-badge">Shorts</span></span><span class="short-copy"><span class="short-category">Перевод песни</span><strong>C.C. Catch — Cause You Are Young</strong><span class="short-views">5,7 млн просмотров</span></span></a>
+      <a class="short-card" href="https://www.youtube.com/shorts/1oMGiYhcXlY" data-video-id="1oMGiYhcXlY" data-video-type="short" data-video-title="Интересный факт. А вы знали?" data-video-meta="Перевод песни" target="_blank" rel="noopener noreferrer"><span class="short-preview"><img src="https://i.ytimg.com/vi/1oMGiYhcXlY/hqdefault.jpg" alt="" loading="lazy"><span class="short-badge">Shorts</span></span><span class="short-copy"><span class="short-category">Перевод песни</span><strong>Интересный факт. А вы знали?</strong><span class="short-views">4,6 млн просмотров</span></span></a>
+      <a class="short-card" href="https://www.youtube.com/shorts/MzzOcrxwDg8" data-video-id="MzzOcrxwDg8" data-video-type="short" data-video-title="Shakira — Dai Dai" data-video-meta="Перевод песни" target="_blank" rel="noopener noreferrer"><span class="short-preview"><img src="https://i.ytimg.com/vi/MzzOcrxwDg8/hqdefault.jpg" alt="" loading="lazy"><span class="short-badge">Shorts</span></span><span class="short-copy"><span class="short-category">Перевод песни</span><strong>Shakira — Dai Dai</strong><span class="short-views">4,1 млн просмотров</span></span></a>
+      <a class="short-card" href="https://www.youtube.com/shorts/nq0BUfDe_kw" data-video-id="nq0BUfDe_kw" data-video-type="short" data-video-title="Jazzdauren — Дарите женщинам цветы" data-video-meta="Кавер" target="_blank" rel="noopener noreferrer"><span class="short-preview"><img src="https://i.ytimg.com/vi/nq0BUfDe_kw/hqdefault.jpg" alt="" loading="lazy"><span class="short-badge">Shorts</span></span><span class="short-copy"><span class="short-category">Кавер</span><strong>Jazzdauren — Дарите женщинам цветы</strong><span class="short-views">3,2 млн просмотров</span></span></a>
+    </div>
+    <div class="shorts-footer"><a class="outline" id="shorts-channel-link" href="https://www.youtube.com/@nikamoiseeva/shorts" target="_blank" rel="noopener noreferrer">Все Shorts на YouTube →</a></div>
+  </section>
+  <section class="shorts-section performances-section" id="performances" role="tabpanel" aria-labelledby="video-tab-performances" hidden>
+    <div class="sectionhead"><div><div class="eyebrow">МУЗЫКА В ПРЯМОМ ЭФИРЕ</div><h2>Песни из эфиров</h2><p>Найдите любимую песню и послушайте её исполнение на записи эфира.</p></div><div class="shorts-total" id="performances-total" hidden><strong></strong><span>исполнений в архиве</span></div></div>
+    <div class="shorts-controls"><a class="primary" href={`${base}/video-player/`}>▶ Видеоплеер</a><div class="search"><span aria-hidden="true">⌕</span><input id="performances-search" type="search" placeholder="Найти песню или исполнителя" aria-label="Поиск песен из эфиров"></div><label class="shorts-sort">Сортировка: <select id="performances-sort"><option value="title">По названию</option><option value="newest">Сначала новые</option><option value="count">По числу исполнений</option></select></label></div>
+    <p class="shorts-count" id="performances-count" role="status">Загрузка архива…</p>
+    <div id="performances-list" class="performances-list"></div>
+    <button type="button" class="performance-more" id="performances-more" hidden>Показать ещё</button>
+  </section>
+  <section class="shorts-section moments-section" id="moments" role="tabpanel" aria-labelledby="video-tab-moments" hidden>
+    <div class="sectionhead">
+      <div><div class="eyebrow">КЛУБНИЧНЫЕ ИСТОРИИ</div><h2>Моменты эфиров</h2><p>Весёлые курьёзы, неожиданные истории и тёплые мгновения наших музыкальных встреч.</p></div>
+      <div class="shorts-total" id="moments-total" hidden><strong></strong><span>моментов в коллекции</span></div>
+    </div>
+    <div class="shorts-controls">
+      <div class="search"><span aria-hidden="true">⌕</span><input id="moments-search" type="search" placeholder="Найти интересный момент" aria-label="Поиск моментов эфиров"></div>
+    </div>
+    <div class="filters" id="moments-filters" aria-label="Категория момента">
+      <button type="button" class="active" data-filter="all" aria-pressed="true">Все</button>
+      <button type="button" class="filter-btn" data-filter="funny" aria-pressed="false">Смешные</button>
+      <button type="button" class="filter-btn" data-filter="curious" aria-pressed="false">Курьёзы</button>
+      <button type="button" class="filter-btn" data-filter="performance" aria-pressed="false">Во время песни</button>
+      <button type="button" class="filter-btn" data-filter="story" aria-pressed="false">Истории</button>
+      <button type="button" class="filter-btn" data-filter="touching" aria-pressed="false">Трогательные</button>
+    </div>
+    <p class="shorts-count" id="moments-count" role="status">Загрузка моментов…</p>
+    <div class="moments-list" id="moments-grid" aria-label="Интересные моменты эфиров"></div>
+    <button type="button" class="performance-more" id="moments-more" hidden>Показать ещё</button>
+  </section>
+
+  <Fragment slot="after-footer">
+    <script is:inline src={`${base}/data/shorts-data.js?v=9`}></script>
+    <script is:inline src={`${base}/data/song-page-links.js?v=4`}></script>
+    <script is:inline src={`${base}/js/shorts.js?v=26`}></script>
+    <script is:inline src={`${base}/js/performances.js?v=14`}></script>
+    <script is:inline src={`${base}/js/stream-highlights.js?v=9`}></script>
+    <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
+    <script is:inline src={`${base}/js/video-analytics.js?v=2`} defer></script>
+  </Fragment>
+</Layout>
