@@ -1,7 +1,11 @@
-/* Shared theme preference. Unsupported saved themes fall back to scarlet. */
+/* Shared theme preference. Unsupported saved themes fall back to defaultTheme. */
 (()=>{
- const themes=['scarlet','berry','emerald','sapphire','winter', 'lavender', 'honey', 'lime', 'coral', 'turquoise'];
- let theme='scarlet';
+ const fallbackThemes=['scarlet','berry','winter','lavender','honey','lime','coral'];
+ const cfgThemes=window.NikaSiteThemes;
+ const themes=Array.isArray(cfgThemes?.list)&&cfgThemes.list.length
+   ?cfgThemes.list.map(t=>t&&t.id).filter(Boolean)
+   :fallbackThemes;
+ let theme=(cfgThemes?.defaultTheme&&themes.includes(cfgThemes.defaultTheme))?cfgThemes.defaultTheme:(themes[0]||'scarlet');
  try{
    const saved=localStorage.getItem('nika.catalog.theme');
    if(themes.includes(saved))theme=saved;

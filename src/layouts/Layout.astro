@@ -78,7 +78,10 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <link rel="preload" href={`${base}/fonts/manrope-normal-cyrillic.woff2`} as="font" type="font/woff2" crossorigin>
   <link rel="preload" href={`${base}/fonts/manrope-normal-latin.woff2`} as="font" type="font/woff2" crossorigin>
 
-  <script is:inline src={`${base}/js/site-settings.js?v=5`}></script>
+  <script is:inline define:vars={{ siteThemesMeta: siteSettings.themesMeta, siteDefaultTheme: siteSettings.defaultTheme }}>
+    window.NikaSiteThemes = { defaultTheme: siteDefaultTheme || 'scarlet', list: Array.isArray(siteThemesMeta) ? siteThemesMeta : [] };
+  </script>
+  <script is:inline src={`${base}/js/site-settings.js?v=6`}></script>
   <link rel="stylesheet" href={`${base}/css/site-fonts.css?v=2`}>
 
   <meta property="og:type" content="website">
@@ -109,6 +112,8 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <link rel="stylesheet" href={`${base}/css/site-nav.css?v=18`}>
   <link rel="stylesheet" href={`${base}/css/site-themes.css`}>
   <link rel="stylesheet" href={`${base}/css/site-common.css?v=13`}>
+  {siteSettings.themesCss && <style is:inline id="sanity-themes-css" set:html={siteSettings.themesCss} />}
+  {siteSettings.appearanceCss && <style is:inline id="sanity-appearance-css" set:html={siteSettings.appearanceCss} />}
   <link rel="stylesheet" href={`${base}/css/site-anim.css?v=3`}>
   {shouldShowPremiere && <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>}
   {shouldShowLiveCountdown && <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>}
@@ -164,27 +169,39 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
     <div class="wrap nav">
       <div class="brandarea">
         <a class="brand" href={`${base}/`}>
-          <span class="berry logo-image-mode"><img class="selected-logo" src={`${base}/img/icons/logo-ruby.png`} alt="" width="44" height="44"></span>
-          <span>Ника <b>Моисеева</b><small>МУЗЫКА ОТ ДУШИ <span class="brand-note" aria-hidden="true">♫</span></small></span>
+          <span class="berry logo-image-mode"><img class="selected-logo" src={siteSettings.header.logoUrl || `${base}/img/icons/logo-ruby.png`} alt="" width="44" height="44"></span>
+          <span>{siteSettings.header.brandFirst} <b>{siteSettings.header.brandAccent}</b><small>{siteSettings.header.brandTagline} <span class="brand-note" aria-hidden="true">♫</span></small></span>
         </a>
       </div>
       <details class="site-menu" open>
         <summary aria-label="Меню сайта">☰ <span>Меню</span></summary>
         <nav class="site-nav" aria-label="Навигация по сайту">
-          <a href={`${base}/`} data-nav="index"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Главная</span></a>
-          <a href={`${base}/songs/`} data-nav="songs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><span>Заказать песню</span></a>
-          <a href={`${base}/about/`} data-nav="about"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Обо мне</span></a>
-          <a href={`${base}/originals/`} data-nav="originals"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h13M3 10h9M3 15h6"/><path d="M17 17V5l4 2v3M17 17c0 2-3 3-5 2s-1-4 2-4h3"/></svg><span>Моё творчество</span></a>
-          <a href={featuredReleaseUrl} data-nav="release" hidden={!featuredRelease} style={featuredRelease ? undefined : 'display:none'}><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Новый релиз</span></a>
-          <a href={`${base}/news/`} data-nav="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h12v14H4z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2"/><path d="M8 9h4M8 13h4"/></svg><span>Новости</span></a>
-          <a href={`${base}/videos/`} data-nav="videos"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg><span>Мои видео</span></a>
-          <a href={`${base}/signs/`} data-nav="signs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><span>Сигны</span></a>
-          <a href={`${base}/support/`} data-nav="support"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 5.4a5 5 0 0 0-7.1 0L12 7.1l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.5a5 5 0 0 0 0-7.1Z"/></svg><span>Доброе слово</span></a>
+          {siteSettings.header.menu.map((item) => {
+            const href = item.isPremiere
+              ? featuredReleaseUrl
+              : item.external
+                ? item.href
+                : `${base}${item.href}`;
+            const hidePremiere = item.isPremiere && !featuredRelease;
+            return (
+              <a
+                href={href}
+                data-nav={item.key}
+                hidden={hidePremiere}
+                style={hidePremiere ? 'display:none' : undefined}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+              >
+                <Fragment set:html={item.iconSvg} />
+                <span>{item.label}</span>
+              </a>
+            );
+          })}
         </nav>
       </details>
     </div>
   </header>
-  <script is:inline src={`${base}/js/site-header.js?v=21`} data-page={page}></script>
+  <script is:inline src={`${base}/js/site-header.js?v=22`} data-page={page}></script>
 
   <slot name="before-main" />
 

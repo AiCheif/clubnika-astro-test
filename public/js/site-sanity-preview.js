@@ -1107,6 +1107,110 @@
         span.textContent = doc.footerTagline.trim();
       }
     }
+
+    // 5. Header brand & logo
+    const brand = document.querySelector('header.top .brand');
+    if (brand) {
+      const textWrap = brand.querySelector(':scope > span:last-child');
+      if (textWrap && (typeof doc.headerBrandFirst === 'string' || typeof doc.headerBrandAccent === 'string' || typeof doc.headerBrandTagline === 'string')) {
+        const first = (typeof doc.headerBrandFirst === 'string' && doc.headerBrandFirst.trim()) || 'Ника';
+        const accent = typeof doc.headerBrandAccent === 'string' ? doc.headerBrandAccent.trim() : 'Моисеева';
+        const tagline = typeof doc.headerBrandTagline === 'string' ? doc.headerBrandTagline.trim() : 'МУЗЫКА ОТ ДУШИ';
+        textWrap.replaceChildren(
+          document.createTextNode(`${first} `),
+          Object.assign(document.createElement('b'), { textContent: accent }),
+          (() => {
+            const sm = document.createElement('small');
+            sm.append(document.createTextNode(`${tagline} `));
+            const note = document.createElement('span');
+            note.className = 'brand-note';
+            note.setAttribute('aria-hidden', 'true');
+            note.textContent = '♫';
+            sm.append(note);
+            return sm;
+          })()
+        );
+      }
+      const logoImg = brand.querySelector('.selected-logo');
+      const customLogo = sanityImageUrl(doc.headerLogo, 128);
+      if (logoImg && customLogo) {
+        logoImg.src = customLogo;
+      }
+    }
+
+    // 6. Live themes preview
+    if (Array.isArray(doc.themes) && doc.themes.length > 0) {
+      const hexRe = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+      const active = doc.themes.filter((t) => t && t.enabled !== false && t.id && /^[a-z0-9-]+$/.test(String(t.id).trim()));
+      const defId = active.some((t) => String(t.id).trim() === String(doc.defaultTheme || '').trim())
+        ? String(doc.defaultTheme).trim()
+        : (active[0] ? String(active[0].id).trim() : 'scarlet');
+      const cssBlocks = [];
+      for (const t of active) {
+        const id = String(t.id).trim();
+        const decls = [`color-scheme:${t.colorScheme === 'light' ? 'light' : 'dark'};`];
+        const map = [
+          ['--bg', t.bg], ['--panel', t.panel], ['--line', t.line],
+          ['--text', t.text], ['--muted', t.muted], ['--pink', t.pink],
+          ['--gold', t.gold], ['--accent-ink', t.accentInk],
+          ['--hero-start', t.heroStart], ['--hero-end', t.heroEnd], ['--hero-glow', t.heroGlow],
+        ];
+        for (const [k, v] of map) {
+          const s = String(v || '').trim();
+          if (hexRe.test(s)) decls.push(`${k}:${s};`);
+        }
+        const sel = id === defId ? `:root,:root[data-theme="${id}"]` : `:root[data-theme="${id}"]`;
+        cssBlocks.push(`${sel}{${decls.join('')}}`);
+      }
+      let styleEl = document.getElementById('sanity-themes-css');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'sanity-themes-css';
+        document.head.append(styleEl);
+      }
+      styleEl.textContent = cssBlocks.join('\n');
+      const picker = document.getElementById('theme-picker');
+      if (picker && active.length) {
+        const prevVal = picker.value;
+        picker.replaceChildren(...active.map((t) => Object.assign(document.createElement('option'), {
+          value: String(t.id).trim(),
+          textContent: String(t.name || t.id).trim(),
+        })));
+        picker.value = active.some((t) => String(t.id).trim() === prevVal) ? prevVal : defId;
+      }
+    }
+
+    // 7. Live appearance & custom CSS preview
+    const appRules = [];
+    const rootDecls = [];
+    if (doc.fontSerif === 'georgia') rootDecls.push('--font-serif:Georgia,"Times New Roman",serif;');
+    else if (doc.fontSerif === 'manrope') rootDecls.push('--font-serif:"Manrope",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;');
+    if (doc.fontSans === 'system') rootDecls.push('--font-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;');
+    if (rootDecls.length) appRules.push(`:root{${rootDecls.join('')}}`);
+    if (typeof doc.fontSizeScale === 'number' && Number.isFinite(doc.fontSizeScale) && doc.fontSizeScale !== 100) {
+      appRules.push(`html{font-size:${Math.min(115, Math.max(90, Math.round(doc.fontSizeScale)))}%;}`);
+    }
+    if (typeof doc.wrapMaxWidth === 'number' && Number.isFinite(doc.wrapMaxWidth) && doc.wrapMaxWidth !== 1120) {
+      appRules.push(`.wrap{width:min(${Math.min(1400, Math.max(960, Math.round(doc.wrapMaxWidth)))}px,calc(100% - 40px));}`);
+    }
+    if (typeof doc.panelRadius === 'number' && Number.isFinite(doc.panelRadius) && doc.panelRadius !== 16) {
+      const r = Math.min(28, Math.max(0, Math.round(doc.panelRadius)));
+      appRules.push(`body.site-unified-panels main :is(.hero,.home-premiere,.site-tv-card,.shorts-section,.profile-card,.feature-section),main > .site-platforms-hub,main > .site-live-panel{border-radius:${r}px;}`);
+    }
+    if (typeof doc.buttonRadius === 'number' && Number.isFinite(doc.buttonRadius) && doc.buttonRadius !== 10) {
+      const r = Math.min(24, Math.max(0, Math.round(doc.buttonRadius)));
+      appRules.push(`.primary,.outline,.site-platforms-hub .platform-link,.site-nav a{border-radius:${r}px;}`);
+    }
+    if (typeof doc.customCss === 'string' && doc.customCss.trim()) {
+      appRules.push(doc.customCss.trim());
+    }
+    let appStyleEl = document.getElementById('sanity-appearance-css');
+    if (!appStyleEl) {
+      appStyleEl = document.createElement('style');
+      appStyleEl.id = 'sanity-appearance-css';
+      document.head.append(appStyleEl);
+    }
+    appStyleEl.textContent = appRules.join('\n');
   }
 
   function applyDocument(schemaType, doc) {
