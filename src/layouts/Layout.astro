@@ -1,6 +1,7 @@
 ---
 import { getCatalogOriginals, getFeaturedRelease, resolveOgImageUrl, toClientOriginalItem, toClientReleaseConfig } from '../lib/sanity-releases';
 import { buildSongDesignCss } from '../lib/song-design';
+import type { PageBlocksConfig } from '../lib/page-blocks';
 
 interface Props {
   title: string;
@@ -16,6 +17,9 @@ interface Props {
   mainSongSlug?: string;
   mascot?: string;
   hidePlatforms?: boolean;
+  hideComment?: boolean;
+  blocks?: PageBlocksConfig;
+  liveShowOrder?: boolean;
 }
 
 const {
@@ -32,6 +36,9 @@ const {
   mainSongSlug,
   mascot,
   hidePlatforms = false,
+  hideComment = false,
+  blocks,
+  liveShowOrder,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -42,6 +49,12 @@ const featuredBannerCss = featuredRelease ? buildSongDesignCss(featuredRelease.s
 const catalogOriginals = (await getCatalogOriginals()).map((item) => toClientOriginalItem(item, base));
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
 const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
+
+const shouldShowPremiere = Boolean(blocks?.showPremiere);
+const shouldShowLiveCountdown = Boolean(blocks?.showLiveCountdown);
+const shouldShowLiveOrder = liveShowOrder ?? page !== 'songs';
+const shouldHidePlatforms = blocks ? !blocks.showPlatformLinks : hidePlatforms;
+const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
 ---
 <!doctype html>
 <html lang="ru">
@@ -92,6 +105,8 @@ const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aiche
   <link rel="stylesheet" href={`${base}/css/site-themes.css`}>
   <link rel="stylesheet" href={`${base}/css/site-common.css?v=13`}>
   <link rel="stylesheet" href={`${base}/css/site-anim.css?v=3`}>
+  {shouldShowPremiere && <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>}
+  {shouldShowLiveCountdown && <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>}
 
   <script is:inline src={`${base}/js/site-config.js?v=17`}></script>
   <script is:inline define:vars={{ featuredClientRelease, catalogOriginals }}>
@@ -158,6 +173,10 @@ const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aiche
   <slot name="before-main" />
 
   <main class={mainClass} data-state={mainState} data-song-slug={mainSongSlug}>
+    {shouldShowPremiere && <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>}
+    {shouldShowLiveCountdown && (
+      <script is:inline src={`${base}/js/site-live-panel.js?v=14`} data-show-order={shouldShowLiveOrder ? '' : undefined}></script>
+    )}
     <slot />
   </main>
 
@@ -173,7 +192,12 @@ const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aiche
       </div>
     </div>
   </footer>
-  <script is:inline src={`${base}/js/site-footer.js?v=7`} data-hide-platforms={hidePlatforms ? '' : undefined}></script>
+  <script
+    is:inline
+    src={`${base}/js/site-footer.js?v=7`}
+    data-hide-platforms={shouldHidePlatforms ? '' : undefined}
+    data-hide-comment={shouldHideComment ? '' : undefined}
+  ></script>
 
   <slot name="after-footer" />
 </body>

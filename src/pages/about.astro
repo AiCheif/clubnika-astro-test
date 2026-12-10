@@ -13,12 +13,12 @@ const about = await getAboutPage(base);
   ogImage={about.seo.ogImage}
   page="about"
   bodyClass="site-unified-panels about-page"
+  blocks={about.blocks}
 >
   <Fragment slot="head">
     <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
     <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
     <link rel="stylesheet" href={`${base}/css/about.css?v=1`}>
-    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
     <style is:inline>
       .about-page .about-feature-pair{grid-template-columns:minmax(0,1fr)}
       .about-page #about-shorts .about-shorts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:860px;margin-inline:auto}
@@ -81,8 +81,6 @@ const about = await getAboutPage(base);
     }
     </script>
   </Fragment>
-
-  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
 
   <section class="hero">
     <div class="about-copy">

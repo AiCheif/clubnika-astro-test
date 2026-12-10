@@ -1,3 +1,10 @@
+import {
+  PAGE_BLOCKS_GROQ,
+  resolvePageBlocks,
+  type PageBlocksConfig,
+  type RawPageBlocks,
+} from './page-blocks';
+
 export interface AboutAction {
   label: string;
   href: string;
@@ -32,6 +39,7 @@ export interface AboutPageData {
   showGallery: boolean;
   galleryTitle: string;
   photos: AboutPhotoItem[];
+  blocks: PageBlocksConfig;
   seo: {
     title: string;
     description: string;
@@ -64,6 +72,7 @@ interface RawAboutDoc {
     caption?: string;
     localPath?: string;
   }>;
+  blocks?: RawPageBlocks;
   seoTitle?: string;
   seoDescription?: string;
   ogTitle?: string;
@@ -74,6 +83,13 @@ interface RawAboutDoc {
 const PROJECT_ID = import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'xee3vn34';
 const DATASET = import.meta.env.PUBLIC_SANITY_DATASET || 'production';
 const API_VERSION = '2024-01-01';
+
+const DEFAULT_BLOCKS: PageBlocksConfig = {
+  showPremiere: true,
+  showLiveCountdown: false,
+  showPlatformLinks: true,
+  showCommentFloat: true,
+};
 
 const QUERY = `*[_type == "aboutPage"] | order(_updatedAt desc)[0] {
   heroEyebrow,
@@ -98,6 +114,7 @@ const QUERY = `*[_type == "aboutPage"] | order(_updatedAt desc)[0] {
     localPath,
     "imageUrl": image.asset->url
   },
+  ${PAGE_BLOCKS_GROQ},
   seoTitle,
   seoDescription,
   ogTitle,
@@ -186,6 +203,7 @@ function getDefaults(base: string): AboutPageData {
         fullSrc: `${base}/img/photo_2026-11-22_14-26-16.jpg`,
       },
     ],
+    blocks: { ...DEFAULT_BLOCKS },
     seo: {
       title: 'О певице — Ника Моисеева',
       description: 'Знакомство с певицей Никой Моисеевой, её авторскими песнями, каверами и музыкальными эфирами.',
@@ -296,6 +314,7 @@ export async function getAboutPage(base: string): Promise<AboutPageData> {
     showGallery: doc.showGallery ?? defaults.showGallery,
     galleryTitle: doc.galleryTitle?.trim() || defaults.galleryTitle,
     photos: doc.photos ? photos : defaults.photos,
+    blocks: resolvePageBlocks(doc.blocks, DEFAULT_BLOCKS),
     seo: {
       title: seoTitle,
       description: seoDescription,
