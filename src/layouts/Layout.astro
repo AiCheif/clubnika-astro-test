@@ -1,5 +1,5 @@
 ---
-import { getFeaturedRelease, toClientReleaseConfig } from '../lib/sanity-releases';
+import { getCatalogOriginals, getFeaturedRelease, toClientOriginalItem, toClientReleaseConfig } from '../lib/sanity-releases';
 
 interface Props {
   title: string;
@@ -33,8 +33,9 @@ const {
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const featuredRelease = await getFeaturedRelease();
-const featuredReleaseUrl = `${base}/music/${featuredRelease.slug}/`;
-const featuredClientRelease = toClientReleaseConfig(featuredRelease, base);
+const featuredReleaseUrl = featuredRelease ? `${base}/music/${featuredRelease.slug}/` : `${base}/originals/`;
+const featuredClientRelease = featuredRelease ? toClientReleaseConfig(featuredRelease, base) : null;
+const catalogOriginals = (await getCatalogOriginals()).map((item) => toClientOriginalItem(item, base));
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
 const ogImageURL = new URL(ogImage.startsWith('/') ? `${base}${ogImage}` : ogImage, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
 ---
@@ -88,13 +89,29 @@ const ogImageURL = new URL(ogImage.startsWith('/') ? `${base}${ogImage}` : ogIma
   <link rel="stylesheet" href={`${base}/css/site-common.css?v=13`}>
   <link rel="stylesheet" href={`${base}/css/site-anim.css?v=3`}>
 
-  <script is:inline src={`${base}/js/site-config.js?v=16`}></script>
-  <script is:inline define:vars={{ featuredClientRelease }}>
-    if (window.NikaSiteConfig && featuredClientRelease) {
+  <script is:inline src={`${base}/js/site-config.js?v=17`}></script>
+  <script is:inline define:vars={{ featuredClientRelease, catalogOriginals }}>
+    if (window.NikaSiteConfig) {
       window.NikaSiteConfig.featuredRelease = featuredClientRelease;
-      window.NikaSiteConfig.release = Object.assign({}, window.NikaSiteConfig.release, featuredClientRelease);
-      if (featuredClientRelease.title && Array.isArray(window.NikaSiteConfig.originalSongOrder) && !window.NikaSiteConfig.originalSongOrder.includes(featuredClientRelease.title)) {
-        window.NikaSiteConfig.originalSongOrder.unshift(featuredClientRelease.title);
+      window.NikaSiteConfig.release = featuredClientRelease;
+      if (Array.isArray(catalogOriginals) && catalogOriginals.length > 0) {
+        if (catalogOriginals.length > 1) {
+          window.NikaSiteConfig.originalSongs = catalogOriginals;
+          window.NikaSiteConfig.originalSongOrder = catalogOriginals.map((s) => s.title);
+          window.NikaSiteConfig.originalSongLinks = Object.fromEntries(
+            catalogOriginals.filter((s) => s.listenUrl).map((s) => [s.title, s.listenUrl])
+          );
+        } else {
+          for (const s of catalogOriginals) {
+            if (s.title && Array.isArray(window.NikaSiteConfig.originalSongOrder) && !window.NikaSiteConfig.originalSongOrder.includes(s.title)) {
+              window.NikaSiteConfig.originalSongOrder.unshift(s.title);
+            }
+            if (s.title && s.listenUrl) {
+              window.NikaSiteConfig.originalSongLinks = window.NikaSiteConfig.originalSongLinks || {};
+              window.NikaSiteConfig.originalSongLinks[s.title] = s.listenUrl;
+            }
+          }
+        }
       }
     }
   </script>
@@ -121,7 +138,7 @@ const ogImageURL = new URL(ogImage.startsWith('/') ? `${base}${ogImage}` : ogIma
           <a href={`${base}/songs/`} data-nav="songs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><span>Заказать песню</span></a>
           <a href={`${base}/about/`} data-nav="about"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Обо мне</span></a>
           <a href={`${base}/originals/`} data-nav="originals"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h13M3 10h9M3 15h6"/><path d="M17 17V5l4 2v3M17 17c0 2-3 3-5 2s-1-4 2-4h3"/></svg><span>Моё творчество</span></a>
-          <a href={featuredReleaseUrl} data-nav="release"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Новый релиз</span></a>
+          <a href={featuredReleaseUrl} data-nav="release" hidden={!featuredRelease} style={featuredRelease ? undefined : 'display:none'}><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7"/></svg><span>Новый релиз</span></a>
           <a href={`${base}/news/`} data-nav="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h12v14H4z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2"/><path d="M8 9h4M8 13h4"/></svg><span>Новости</span></a>
           <a href={`${base}/videos/`} data-nav="videos"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg><span>Мои видео</span></a>
           <a href={`${base}/signs/`} data-nav="signs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><span>Сигны</span></a>

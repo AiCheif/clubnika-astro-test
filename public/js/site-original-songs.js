@@ -20,16 +20,38 @@
   </div>
   </div>
 </section>`);
+ const resolveAsset=val=>{const s=String(val||'').trim();return !s?'':/^(?:https?:)?\/\//i.test(s)?s:siteUrl(s);};
  const config=window.NikaSiteConfig;
  const chips=document.getElementById('original-chips');
- for(const title of config?.originalSongOrder||[]){
-   const url=config.originalSongLinks?.[title];
-   const premiere=title===config.release?.title;
-   if(!url&&!premiere&&title!=='Письмецо')continue;
-   const a=document.createElement('a');a.className='outline';a.textContent=title;
-   if(premiere){a.classList.add('original-premiere-chip');a.textContent='✦ '+title;}
-   a.href=premiere?(config.release?.pageUrl||siteUrl('release/')):url||siteUrl('originals/#pismetso');
-   if(url&&!premiere){a.target='_blank';a.rel='noopener noreferrer';}
+ const sanitySongs=Array.isArray(config?.originalSongs)&&config.originalSongs.length?config.originalSongs:null;
+ const list=sanitySongs||(config?.originalSongOrder||[])
+   .filter(title=>title===config.release?.title||config.originalSongLinks?.[title]||title==='Письмецо')
+   .map(title=>({
+     slug:title==='Письмецо'?'pismetso':'',
+     title,
+     isFeatured:title===config.release?.title,
+     pageUrl:title===config.release?.title?(config.release?.pageUrl||siteUrl('release/')):'',
+     listenUrl:config.originalSongLinks?.[title]||'',
+     hasDetailPage:title===config.release?.title
+   }));
+ for(const song of list){
+   const premiere=Boolean(song.isFeatured&&config?.release&&song.title===config.release.title);
+   const a=document.createElement('a');a.className='outline';a.textContent=song.title;
+   if(premiere){
+     a.classList.add('original-premiere-chip');
+     a.textContent='✦ '+song.title;
+     a.href=resolveAsset(config.release?.pageUrl||song.pageUrl||'release/');
+   }else if(song.listenUrl){
+     a.href=song.listenUrl;
+     a.target='_blank';
+     a.rel='noopener noreferrer';
+   }else if(song.slug==='pismetso'||song.title==='Письмецо'){
+     a.href=siteUrl('originals/#pismetso');
+   }else if(song.hasDetailPage&&song.pageUrl){
+     a.href=resolveAsset(song.pageUrl);
+   }else{
+     a.href=siteUrl(song.slug?'originals/#'+encodeURIComponent(song.slug):'originals/');
+   }
    chips.append(a);
  }
 })();

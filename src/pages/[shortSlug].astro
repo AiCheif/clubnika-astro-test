@@ -1,7 +1,7 @@
 ---
 import {
   getShortAliasReleases,
-  resolveReleaseAsset,
+  resolveOgImageUrl,
   type ReleaseData,
 } from '../lib/sanity-releases';
 
@@ -22,8 +22,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
 const targetPath = `${base}/music/${release.slug}/`;
 const canonicalURL = new URL(targetPath, siteOrigin).href;
-const ogRaw = release.ogImage || resolveReleaseAsset(release.cover, base) || '/img/og/release.jpg';
-const ogImageURL = new URL(ogRaw.startsWith('/') ? `${base}${ogRaw}` : ogRaw, siteOrigin).href;
+const ogRaw = release.ogImage || release.cover || '/img/og/release.jpg';
+const ogImageURL = resolveOgImageUrl(ogRaw, base, siteOrigin);
 const ogTitle = `${release.title} — Ника Моисеева`;
 const ogDescription = `«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`;
 ---

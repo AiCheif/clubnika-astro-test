@@ -1,3 +1,5 @@
+import { getReleases } from './sanity-releases';
+
 export type SongCategory = 'general' | 'original' | 'folk' | 'film';
 
 export interface RepertoireSong {
@@ -28,27 +30,59 @@ const QUERY = `*[_type == "repertoireArtist" && defined(artist) && count(songs) 
   songs
 }`;
 
-export async function getRepertoire(): Promise<RepertoireSong[]> {
+const norm = (s: string) =>
+  s.normalize('NFC').toLowerCase().replace(/ё/g, 'е').replace(/[\u200b-\u200d\uFEFF]/g, '').trim();
+
+let cachedBuildRepertoire: Promise<RepertoireSong[]> | null = null;
+
+async function fetchRepertoire(): Promise<RepertoireSong[]> {
   const url = `https://${PROJECT_ID}.api.sanity.io/v${API_VERSION}/data/query/${DATASET}?query=${encodeURIComponent(QUERY)}`;
-  const res = await fetch(url);
+  const [res, releases] = await Promise.all([fetch(url), getReleases().catch(() => [])]);
   if (!res.ok) {
     throw new Error(`Sanity repertoire fetch failed: ${res.status} ${res.statusText}`);
   }
 
   const { result = [] } = (await res.json()) as { result: SanityArtistDoc[] };
+  const disabledOriginals = new Set(
+    releases.filter((r) => r.availableForOrder === false).map((r) => norm(r.title))
+  );
+
   const songs: RepertoireSong[] = [];
+  const existingOriginalTitles = new Set<string>();
 
   for (const doc of result) {
     const artist = doc.artist?.trim();
     if (!artist || !Array.isArray(doc.songs)) continue;
     const category: SongCategory = doc.category || 'general';
+    const isNika = category === 'original' || norm(artist) === 'ника моисеева';
     for (const rawTitle of doc.songs) {
       const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
-      if (title) {
-        songs.push({ artist, title, category });
-      }
+      if (!title) continue;
+      const tKey = norm(title);
+      if (isNika && disabledOriginals.has(tKey)) continue;
+      if (isNika) existingOriginalTitles.add(tKey);
+      songs.push({ artist, title, category });
     }
   }
 
+  for (const r of releases) {
+    if (r.availableForOrder === false) continue;
+    const title = r.title.trim();
+    const tKey = norm(title);
+    if (!title || existingOriginalTitles.has(tKey)) continue;
+    existingOriginalTitles.add(tKey);
+    songs.push({ artist: 'Ника Моисеева', title, category: 'original' });
+  }
+
   return songs;
+}
+
+export function getRepertoire(): Promise<RepertoireSong[]> {
+  if (import.meta.env.DEV) {
+    return fetchRepertoire();
+  }
+  if (!cachedBuildRepertoire) {
+    cachedBuildRepertoire = fetchRepertoire();
+  }
+  return cachedBuildRepertoire;
 }

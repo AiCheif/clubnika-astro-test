@@ -1,15 +1,17 @@
 ---
-import { getFeaturedRelease, resolveReleaseAsset } from '../lib/sanity-releases';
+import { getFeaturedRelease, resolveOgImageUrl } from '../lib/sanity-releases';
 
 const release = await getFeaturedRelease();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
-const targetPath = `${base}/music/${release.slug}/`;
+const targetPath = release ? `${base}/music/${release.slug}/` : `${base}/originals/`;
 const canonicalURL = new URL(targetPath, siteOrigin).href;
-const ogRaw = release.ogImage || resolveReleaseAsset(release.cover, base) || '/img/og/release.jpg';
-const ogImageURL = new URL(ogRaw.startsWith('/') ? `${base}${ogRaw}` : ogRaw, siteOrigin).href;
-const ogTitle = `${release.title} — Ника Моисеева`;
-const ogDescription = `«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`;
+const ogRaw = release ? release.ogImage || release.cover || '/img/og/release.jpg' : '/img/og/originals.jpg';
+const ogImageURL = resolveOgImageUrl(ogRaw, base, siteOrigin);
+const ogTitle = release ? `${release.title} — Ника Моисеева` : 'Авторские песни — Ника Моисеева';
+const ogDescription = release
+  ? `«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`
+  : 'Авторские песни и релизы Ники Моисеевой.';
 ---
 <!doctype html>
 <html lang="ru">
@@ -35,6 +37,10 @@ const ogDescription = `«${release.title}» — песня Ники Моисее
   </script>
 </head>
 <body style="background:#15080a;color:#fff;font-family:system-ui,sans-serif;padding:2rem;text-align:center;">
-  <p>Переходим на страницу премьеры <a href={targetPath} style="color:#f0c66c;">«{release.title}»</a>…</p>
+  {release ? (
+    <p>Переходим на страницу премьеры <a href={targetPath} style="color:#f0c66c;">«{release.title}»</a>…</p>
+  ) : (
+    <p>Переходим в <a href={targetPath} style="color:#f0c66c;">каталог авторских песен</a>…</p>
+  )}
 </body>
 </html>

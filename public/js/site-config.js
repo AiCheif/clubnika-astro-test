@@ -149,8 +149,15 @@ window.NikaSiteConfig = {
 };
 (()=>{
   const rootUrl=document.currentScript?.src?new URL('../',document.currentScript.src):new URL('./',location.href);
-  window.nikaUrl=(path='')=>new URL(String(path).replace(/^\/+/, ''),rootUrl).href;
+  const basePrefix=rootUrl.pathname.replace(/^\/+|\/+$/g,'');
+  window.nikaUrl=(path='')=>{
+    let clean=String(path||'').trim().replace(/^\/+/, '');
+    if(basePrefix){
+      while(clean===basePrefix||clean.startsWith(basePrefix+'/'))clean=clean.slice(basePrefix.length).replace(/^\/+/, '');
+    }
+    return new URL(clean,rootUrl).href;
+  };
   window.NikaSiteConfig.rootUrl=rootUrl.href;
 })();
 window.NikaSiteConfig.liveDefaults=Object.fromEntries(window.NikaSiteConfig.platforms.find(section=>section.id==='stream-platforms').links.map(link=>[link.attrs.match(/data-live-platform="([^"]+)"/)[1],link.href]));
-window.NikaSiteConfig.isReleaseOut=()=>{const date=Date.parse(window.NikaSiteConfig.release.date);return Number.isFinite(date)&&Date.now()>=date;};
+window.NikaSiteConfig.isReleaseOut=()=>{const date=Date.parse(window.NikaSiteConfig.release?.date||'');return Number.isFinite(date)&&Date.now()>=date;};

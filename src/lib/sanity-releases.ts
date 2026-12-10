@@ -26,7 +26,12 @@ export interface ReleaseData {
   slug: string;
   shortSlug?: string;
   isFeatured: boolean;
+  showInCatalog: boolean;
+  availableForOrder: boolean;
+  catalogOrder?: number;
   date: string;
+  dateLabel?: string;
+  catalogDescription?: string;
   cover: string;
   ogImage?: string;
   description: string;
@@ -39,6 +44,7 @@ export interface ReleaseData {
   snippets: ReleaseSnippets;
   story: string;
   teaser: string;
+  videoUrl?: string;
   showFanClips: boolean;
   hashtag: string;
   vkSound: string;
@@ -73,6 +79,8 @@ const FALLBACK_RELEASES: ReleaseData[] = [
     slug: 'okayannaya',
     shortSlug: 'okayannaya',
     isFeatured: true,
+    showInCatalog: true,
+    availableForOrder: true,
     date: '2026-12-11T00:00:00+03:00',
     cover: 'img/e9f858e6-d85e-4b1c-a06a-dab8897f6c3e_1120_1120.jpeg',
     ogImage: '/img/og/release.jpg',
@@ -150,9 +158,10 @@ function normalizeSanityRelease(raw: any): ReleaseData | null {
       : undefined;
 
   const coverBase = typeof raw.coverUrl === 'string' && raw.coverUrl.trim() ? raw.coverUrl.trim() : '';
+  const coverPath = typeof raw.coverPath === 'string' && raw.coverPath.trim() ? raw.coverPath.trim() : '';
   const cover = coverBase
     ? `${coverBase}?w=1120&auto=format`
-    : 'img/e9f858e6-d85e-4b1c-a06a-dab8897f6c3e_1120_1120.jpeg';
+    : coverPath || (slug === 'okayannaya' ? 'img/e9f858e6-d85e-4b1c-a06a-dab8897f6c3e_1120_1120.jpeg' : '');
 
   const ogBase = typeof raw.ogImageUrl === 'string' && raw.ogImageUrl.trim() ? raw.ogImageUrl.trim() : '';
   const ogImage = ogBase
@@ -198,7 +207,12 @@ function normalizeSanityRelease(raw: any): ReleaseData | null {
     slug,
     shortSlug,
     isFeatured: Boolean(raw.isFeatured),
+    showInCatalog: raw.showInCatalog !== false,
+    availableForOrder: raw.availableForOrder !== false,
+    catalogOrder: typeof raw.catalogOrder === 'number' && Number.isFinite(raw.catalogOrder) ? raw.catalogOrder : undefined,
     date: typeof raw.date === 'string' && raw.date.trim() ? raw.date.trim() : '2026-12-11T00:00:00+03:00',
+    dateLabel: typeof raw.dateLabel === 'string' ? raw.dateLabel.trim() : '',
+    catalogDescription: typeof raw.catalogDescription === 'string' ? raw.catalogDescription.trim() : '',
     cover,
     ogImage,
     description:
@@ -226,6 +240,7 @@ function normalizeSanityRelease(raw: any): ReleaseData | null {
     },
     story: typeof raw.story === 'string' ? raw.story.trim() : '',
     teaser: typeof raw.teaser === 'string' ? raw.teaser.trim() : '',
+    videoUrl: typeof raw.videoUrl === 'string' ? raw.videoUrl.trim() : '',
     showFanClips: raw.showFanClips !== false,
     hashtag,
     vkSound: typeof raw.vkSound === 'string' ? raw.vkSound.trim() : '',
@@ -245,8 +260,14 @@ async function fetchReleasesFromSanity(): Promise<ReleaseData[]> {
       "slug": slug.current,
       shortSlug,
       isFeatured,
+      showInCatalog,
+      availableForOrder,
+      catalogOrder,
       date,
+      dateLabel,
+      catalogDescription,
       "coverUrl": cover.asset->url,
+      coverPath,
       "ogImageUrl": ogImage.asset->url,
       description,
       releasedDescription,
@@ -261,6 +282,7 @@ async function fetchReleasesFromSanity(): Promise<ReleaseData[]> {
       "snippetFirstPreviewUrl": snippetFirst.preview.asset->url,
       story,
       teaser,
+      videoUrl,
       showFanClips,
       hashtag,
       vkSound,
@@ -277,9 +299,6 @@ async function fetchReleasesFromSanity(): Promise<ReleaseData[]> {
       ? json.result.map(normalizeSanityRelease).filter((x: ReleaseData | null): x is ReleaseData => Boolean(x))
       : [];
     if (!list.length) return FALLBACK_RELEASES;
-    if (!list.some((item) => item.isFeatured)) {
-      list[0].isFeatured = true;
-    }
     return list;
   } catch (err) {
     console.error('Sanity releases fetch error:', err);
@@ -297,9 +316,25 @@ export function getReleases(): Promise<ReleaseData[]> {
   return cachedBuildReleases;
 }
 
-export async function getFeaturedRelease(): Promise<ReleaseData> {
+export async function getFeaturedRelease(): Promise<ReleaseData | null> {
   const releases = await getReleases();
-  return releases.find((item) => item.isFeatured) ?? releases[0];
+  return releases.find((item) => item.isFeatured) ?? null;
+}
+
+export async function getCatalogOriginals(): Promise<ReleaseData[]> {
+  const releases = await getReleases();
+  return releases
+    .filter((item) => item.isFeatured || item.showInCatalog)
+    .slice()
+    .sort((a, b) => {
+      if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+      const ao = a.catalogOrder ?? Number.POSITIVE_INFINITY;
+      const bo = b.catalogOrder ?? Number.POSITIVE_INFINITY;
+      if (ao !== bo) return ao - bo;
+      const ad = Date.parse(a.date) || 0;
+      const bd = Date.parse(b.date) || 0;
+      return bd - ad;
+    });
 }
 
 export async function getShortAliasReleases(): Promise<ReleaseData[]> {
@@ -317,8 +352,65 @@ export async function getShortAliasReleases(): Promise<ReleaseData[]> {
 export function resolveReleaseAsset(src: string | undefined, base: string): string {
   const val = String(src ?? '').trim();
   if (!val) return '';
-  if (/^(?:https?:)?\/\//i.test(val)) return val;
-  return `${base}/${val.replace(/^\/+/, '')}`;
+  if (/^(?:https?:)?\/\/|^(?:data|blob):/i.test(val)) return val;
+  const cleanBase = base.replace(/^\/+|\/+$/g, '');
+  let clean = val.replace(/^\/+/, '');
+  if (cleanBase) {
+    while (clean === cleanBase || clean.startsWith(`${cleanBase}/`)) {
+      clean = clean.slice(cleanBase.length).replace(/^\/+/, '');
+    }
+  }
+  return `${base}/${clean}`;
+}
+
+export function resolveOgImageUrl(src: string | undefined, base: string, siteOrigin: URL | string): string {
+  const resolved = resolveReleaseAsset(src || '/img/og/release.jpg', base);
+  return new URL(resolved, siteOrigin).href;
+}
+
+export function toClientOriginalItem(release: ReleaseData, base: string) {
+  const listenUrl =
+    release.listenUrl ||
+    release.platforms[0]?.url ||
+    (release.isFeatured ? '' : release.presave || '');
+  const parsedDate = Date.parse(release.date);
+  const autoDateLabel =
+    !release.dateLabel && Number.isFinite(parsedDate) && release.date >= '2026-07-01'
+      ? new Intl.DateTimeFormat('ru-RU', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'Europe/Moscow',
+        })
+          .format(parsedDate)
+          .replace(/\s*г\.?$/u, '')
+      : '';
+  const hasDetailPage = Boolean(
+    release.isFeatured ||
+      release.story ||
+      release.presave ||
+      release.platforms.length > 0 ||
+      release.snippets.youtubeNew ||
+      release.snippets.youtube ||
+      release.snippets.vkNew ||
+      release.snippets.vk
+  );
+  return {
+    slug: release.slug,
+    title: release.title,
+    pageUrl: `${base}/music/${release.slug}/`,
+    isFeatured: release.isFeatured,
+    date: release.date,
+    dateLabel: release.dateLabel || autoDateLabel,
+    datetime: release.date ? release.date.slice(0, 10) : '',
+    cover: resolveReleaseAsset(release.cover, base),
+    description: release.catalogDescription || '',
+    listenUrl,
+    presave: release.presave || '',
+    videoUrl: release.videoUrl || '',
+    availableForOrder: release.availableForOrder,
+    hasDetailPage,
+  };
 }
 
 export function toClientReleaseConfig(release: ReleaseData, base: string) {
