@@ -927,6 +927,134 @@
     }
   }
 
+  function setTabButtonLabel(buttonId, label) {
+    const btn = document.getElementById(buttonId);
+    if (!btn || typeof label !== 'string' || !label.trim()) return;
+    const countSpan = btn.querySelector('.video-tab-count');
+    const textNode = [...btn.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+    if (textNode) {
+      textNode.nodeValue = `${label.trim()} `;
+    } else if (countSpan) {
+      btn.insertBefore(document.createTextNode(`${label.trim()} `), countSpan);
+    } else {
+      btn.textContent = label.trim();
+    }
+  }
+
+  function updateSectionHead(sectionId, eyebrow, title, description, totalLabel) {
+    const sec = document.getElementById(sectionId);
+    if (!sec) return;
+    const head = sec.querySelector('.sectionhead > div');
+    if (head) {
+      let eb = head.querySelector('.eyebrow');
+      const ebText = typeof eyebrow === 'string' ? eyebrow.trim() : '';
+      if (ebText) {
+        if (!eb) {
+          eb = document.createElement('div');
+          eb.className = 'eyebrow';
+          head.prepend(eb);
+        }
+        eb.textContent = ebText;
+        eb.hidden = false;
+      } else if (eb) {
+        eb.hidden = true;
+      }
+
+      const h = head.querySelector('h1, h2');
+      if (h && typeof title === 'string' && title.trim()) {
+        h.textContent = title.trim();
+      }
+
+      let desc = head.querySelector('p');
+      const descText = typeof description === 'string' ? description.trim() : '';
+      if (descText) {
+        if (!desc) {
+          desc = document.createElement('p');
+          head.append(desc);
+        }
+        desc.textContent = descText;
+        desc.hidden = false;
+      } else if (desc) {
+        desc.hidden = true;
+      }
+    }
+
+    const totalSpan = sec.querySelector('.shorts-total > span');
+    if (totalSpan && typeof totalLabel === 'string' && totalLabel.trim()) {
+      totalSpan.textContent = totalLabel.trim();
+    }
+  }
+
+  function applyVideosPage(doc) {
+    applyBlocks(doc.blocks, { showPremiere: true, showLiveCountdown: false, showPlatformLinks: true });
+
+    const catP = document.querySelector('.videos-catalog-link') || document.querySelector('main > p');
+    if (catP) {
+      const label = typeof doc.catalogLinkLabel === 'string' ? doc.catalogLinkLabel.trim() : '';
+      const hrefRaw = typeof doc.catalogLinkHref === 'string' ? doc.catalogLinkHref.trim() : '';
+      const a = catP.querySelector('a');
+      if (label && hrefRaw && a) {
+        const resolved = resolveHref(hrefRaw);
+        a.textContent = label;
+        a.href = resolved.href;
+        catP.hidden = false;
+        catP.style.display = '';
+      } else if (typeof doc.catalogLinkLabel === 'string') {
+        catP.hidden = true;
+        catP.style.display = 'none';
+      }
+    }
+
+    const platformLabel = document.querySelector('.video-platform-controls .platform-switch-label');
+    if (platformLabel && typeof doc.platformLabel === 'string') {
+      platformLabel.textContent = doc.platformLabel.trim();
+    }
+
+    const vkNotice = document.getElementById('video-platform-notice');
+    if (vkNotice && typeof doc.vkNotice === 'string' && doc.vkNotice.trim()) {
+      vkNotice.textContent = doc.vkNotice.trim();
+    }
+
+    setTabButtonLabel('video-tab-shorts', doc.tabShortsLabel);
+    setTabButtonLabel('video-tab-performances', doc.tabPerformancesLabel);
+    setTabButtonLabel('video-tab-moments', doc.tabMomentsLabel);
+
+    updateSectionHead('translations', doc.shortsEyebrow, doc.shortsTitle, doc.shortsDescription, doc.shortsTotalLabel);
+    const channelLink = document.getElementById('shorts-channel-link');
+    if (channelLink) {
+      if (typeof doc.shortsChannelLabel === 'string' && doc.shortsChannelLabel.trim()) {
+        channelLink.textContent = doc.shortsChannelLabel.trim();
+      }
+      if (typeof doc.shortsChannelUrl === 'string' && doc.shortsChannelUrl.trim()) {
+        channelLink.href = doc.shortsChannelUrl.trim();
+      }
+    }
+
+    updateSectionHead(
+      'performances',
+      doc.performancesEyebrow,
+      doc.performancesTitle,
+      doc.performancesDescription,
+      doc.performancesTotalLabel
+    );
+    const playerBtn = document.getElementById('videos-player-link') || document.querySelector('#performances .shorts-controls > a.primary');
+    if (playerBtn) {
+      const pLabel = typeof doc.playerButtonLabel === 'string' ? doc.playerButtonLabel.trim() : '';
+      const pHref = typeof doc.playerButtonHref === 'string' ? doc.playerButtonHref.trim() : '';
+      if (pLabel && pHref) {
+        playerBtn.textContent = pLabel;
+        playerBtn.href = resolveHref(pHref).href;
+        playerBtn.hidden = false;
+        playerBtn.style.display = '';
+      } else if (typeof doc.playerButtonLabel === 'string') {
+        playerBtn.hidden = true;
+        playerBtn.style.display = 'none';
+      }
+    }
+
+    updateSectionHead('moments', doc.momentsEyebrow, doc.momentsTitle, doc.momentsDescription, doc.momentsTotalLabel);
+  }
+
   function applyDocument(schemaType, doc) {
     if (!doc || typeof doc !== 'object') return;
     if (typeof doc.seoTitle === 'string' && doc.seoTitle.trim()) {
@@ -937,6 +1065,7 @@
     else if (schemaType === 'originalsPage') applyOriginalsPage(doc);
     else if (schemaType === 'songsPage') applySongsPage(doc);
     else if (schemaType === 'newsPage') applyNewsPage(doc);
+    else if (schemaType === 'videosPage') applyVideosPage(doc);
   }
 
   window.addEventListener('message', (event) => {
