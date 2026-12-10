@@ -4,7 +4,7 @@ import { getFeaturedRelease, resolveOgImageUrl } from '../lib/sanity-releases';
 const release = await getFeaturedRelease();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
-const targetPath = release ? `${base}/music/${release.slug}/` : `${base}/originals/`;
+const targetPath = release ? `${base}/originals/${release.slug}/` : `${base}/originals/`;
 const canonicalURL = new URL(targetPath, siteOrigin).href;
 const ogRaw = release ? release.ogImage || release.cover || '/img/og/release.jpg' : '/img/og/originals.jpg';
 const ogImageURL = resolveOgImageUrl(ogRaw, base, siteOrigin);

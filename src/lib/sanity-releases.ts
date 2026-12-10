@@ -26,6 +26,7 @@ export interface ReleaseData {
   slug: string;
   shortSlug?: string;
   isFeatured: boolean;
+  hasPage: boolean;
   showInCatalog: boolean;
   availableForOrder: boolean;
   catalogOrder?: number;
@@ -79,6 +80,7 @@ const FALLBACK_RELEASES: ReleaseData[] = [
     slug: 'okayannaya',
     shortSlug: 'okayannaya',
     isFeatured: true,
+    hasPage: true,
     showInCatalog: true,
     availableForOrder: true,
     date: '2026-12-11T00:00:00+03:00',
@@ -201,12 +203,25 @@ function normalizeSanityRelease(raw: any): ReleaseData | null {
   const hashtagRaw = typeof raw.hashtag === 'string' && raw.hashtag.trim() ? raw.hashtag.trim() : '#ПоёмСНикой';
   const hashtag = hashtagRaw.startsWith('#') ? hashtagRaw : `#${hashtagRaw}`;
 
+  const hasRichPageData = Boolean(
+    Boolean(raw.isFeatured) ||
+      (typeof raw.story === 'string' && raw.story.trim()) ||
+      (typeof raw.presave === 'string' && raw.presave.trim()) ||
+      platforms.length > 0 ||
+      (typeof raw.snippetNew?.youtube === 'string' && raw.snippetNew.youtube.trim()) ||
+      (typeof raw.snippetNew?.vk === 'string' && raw.snippetNew.vk.trim()) ||
+      (typeof raw.snippetFirst?.youtube === 'string' && raw.snippetFirst.youtube.trim()) ||
+      (typeof raw.snippetFirst?.vk === 'string' && raw.snippetFirst.vk.trim())
+  );
+  const hasPage = typeof raw.hasPage === 'boolean' ? raw.hasPage : hasRichPageData;
+
   return {
     _id: String(raw._id || slug),
     title,
     slug,
     shortSlug,
     isFeatured: Boolean(raw.isFeatured),
+    hasPage,
     showInCatalog: raw.showInCatalog !== false,
     availableForOrder: raw.availableForOrder !== false,
     catalogOrder: typeof raw.catalogOrder === 'number' && Number.isFinite(raw.catalogOrder) ? raw.catalogOrder : undefined,
@@ -260,6 +275,7 @@ async function fetchReleasesFromSanity(): Promise<ReleaseData[]> {
       "slug": slug.current,
       shortSlug,
       isFeatured,
+      hasPage,
       showInCatalog,
       availableForOrder,
       catalogOrder,
@@ -321,6 +337,11 @@ export async function getFeaturedRelease(): Promise<ReleaseData | null> {
   return releases.find((item) => item.isFeatured) ?? null;
 }
 
+export async function getPageReleases(): Promise<ReleaseData[]> {
+  const releases = await getReleases();
+  return releases.filter((item) => item.isFeatured || item.hasPage);
+}
+
 export async function getCatalogOriginals(): Promise<ReleaseData[]> {
   const releases = await getReleases();
   return releases
@@ -338,7 +359,7 @@ export async function getCatalogOriginals(): Promise<ReleaseData[]> {
 }
 
 export async function getShortAliasReleases(): Promise<ReleaseData[]> {
-  const releases = await getReleases();
+  const releases = await getPageReleases();
   const seen = new Set<string>();
   return releases.filter((item) => {
     if (!item.shortSlug || RESERVED_SLUGS.has(item.shortSlug) || seen.has(item.shortSlug)) {
@@ -385,20 +406,11 @@ export function toClientOriginalItem(release: ReleaseData, base: string) {
           .format(parsedDate)
           .replace(/\s*г\.?$/u, '')
       : '';
-  const hasDetailPage = Boolean(
-    release.isFeatured ||
-      release.story ||
-      release.presave ||
-      release.platforms.length > 0 ||
-      release.snippets.youtubeNew ||
-      release.snippets.youtube ||
-      release.snippets.vkNew ||
-      release.snippets.vk
-  );
+  const hasDetailPage = Boolean(release.isFeatured || release.hasPage);
   return {
     slug: release.slug,
     title: release.title,
-    pageUrl: `${base}/music/${release.slug}/`,
+    pageUrl: `${base}/originals/${release.slug}/`,
     isFeatured: release.isFeatured,
     date: release.date,
     dateLabel: release.dateLabel || autoDateLabel,
@@ -416,7 +428,7 @@ export function toClientOriginalItem(release: ReleaseData, base: string) {
 export function toClientReleaseConfig(release: ReleaseData, base: string) {
   return {
     slug: release.slug,
-    pageUrl: `${base}/music/${release.slug}/`,
+    pageUrl: `${base}/originals/${release.slug}/`,
     title: release.title,
     description: release.description,
     releasedDescription: release.releasedDescription,

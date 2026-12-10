@@ -1,0 +1,1097 @@
+diff --git a/src/lib/sanity-releases.ts b/src/lib/sanity-releases.ts
+--- a/src/lib/sanity-releases.ts
++++ b/src/lib/sanity-releases.ts
+@@ -26,6 +26,7 @@
+   slug: string;
+   shortSlug?: string;
+   isFeatured: boolean;
++  hasPage: boolean;
+   showInCatalog: boolean;
+   availableForOrder: boolean;
+   catalogOrder?: number;
+@@ -79,6 +80,7 @@
+     slug: 'okayannaya',
+     shortSlug: 'okayannaya',
+     isFeatured: true,
++    hasPage: true,
+     showInCatalog: true,
+     availableForOrder: true,
+     date: '2026-12-11T00:00:00+03:00',
+@@ -201,12 +203,25 @@
+   const hashtagRaw = typeof raw.hashtag === 'string' && raw.hashtag.trim() ? raw.hashtag.trim() : '#ПоёмСНикой';
+   const hashtag = hashtagRaw.startsWith('#') ? hashtagRaw : `#${hashtagRaw}`;
+ 
++  const hasRichPageData = Boolean(
++    Boolean(raw.isFeatured) ||
++      (typeof raw.story === 'string' && raw.story.trim()) ||
++      (typeof raw.presave === 'string' && raw.presave.trim()) ||
++      platforms.length > 0 ||
++      (typeof raw.snippetNew?.youtube === 'string' && raw.snippetNew.youtube.trim()) ||
++      (typeof raw.snippetNew?.vk === 'string' && raw.snippetNew.vk.trim()) ||
++      (typeof raw.snippetFirst?.youtube === 'string' && raw.snippetFirst.youtube.trim()) ||
++      (typeof raw.snippetFirst?.vk === 'string' && raw.snippetFirst.vk.trim())
++  );
++  const hasPage = typeof raw.hasPage === 'boolean' ? raw.hasPage : hasRichPageData;
++
+   return {
+     _id: String(raw._id || slug),
+     title,
+     slug,
+     shortSlug,
+     isFeatured: Boolean(raw.isFeatured),
++    hasPage,
+     showInCatalog: raw.showInCatalog !== false,
+     availableForOrder: raw.availableForOrder !== false,
+     catalogOrder: typeof raw.catalogOrder === 'number' && Number.isFinite(raw.catalogOrder) ? raw.catalogOrder : undefined,
+@@ -260,6 +275,7 @@
+       "slug": slug.current,
+       shortSlug,
+       isFeatured,
++      hasPage,
+       showInCatalog,
+       availableForOrder,
+       catalogOrder,
+@@ -321,6 +337,11 @@
+   return releases.find((item) => item.isFeatured) ?? null;
+ }
+ 
++export async function getPageReleases(): Promise<ReleaseData[]> {
++  const releases = await getReleases();
++  return releases.filter((item) => item.isFeatured || item.hasPage);
++}
++
+ export async function getCatalogOriginals(): Promise<ReleaseData[]> {
+   const releases = await getReleases();
+   return releases
+@@ -338,7 +359,7 @@
+ }
+ 
+ export async function getShortAliasReleases(): Promise<ReleaseData[]> {
+-  const releases = await getReleases();
++  const releases = await getPageReleases();
+   const seen = new Set<string>();
+   return releases.filter((item) => {
+     if (!item.shortSlug || RESERVED_SLUGS.has(item.shortSlug) || seen.has(item.shortSlug)) {
+@@ -385,20 +406,11 @@
+           .format(parsedDate)
+           .replace(/\s*г\.?$/u, '')
+       : '';
+-  const hasDetailPage = Boolean(
+-    release.isFeatured ||
+-      release.story ||
+-      release.presave ||
+-      release.platforms.length > 0 ||
+-      release.snippets.youtubeNew ||
+-      release.snippets.youtube ||
+-      release.snippets.vkNew ||
+-      release.snippets.vk
+-  );
++  const hasDetailPage = Boolean(release.isFeatured || release.hasPage);
+   return {
+     slug: release.slug,
+     title: release.title,
+-    pageUrl: `${base}/music/${release.slug}/`,
++    pageUrl: `${base}/originals/${release.slug}/`,
+     isFeatured: release.isFeatured,
+     date: release.date,
+     dateLabel: release.dateLabel || autoDateLabel,
+@@ -416,7 +428,7 @@
+ export function toClientReleaseConfig(release: ReleaseData, base: string) {
+   return {
+     slug: release.slug,
+-    pageUrl: `${base}/music/${release.slug}/`,
++    pageUrl: `${base}/originals/${release.slug}/`,
+     title: release.title,
+     description: release.description,
+     releasedDescription: release.releasedDescription,
+diff --git a/src/layouts/Layout.astro b/src/layouts/Layout.astro
+--- a/src/layouts/Layout.astro
++++ b/src/layouts/Layout.astro
+@@ -1,5 +1,5 @@
+ ---
+-import { getCatalogOriginals, getFeaturedRelease, toClientOriginalItem, toClientReleaseConfig } from '../lib/sanity-releases';
++import { getCatalogOriginals, getFeaturedRelease, resolveOgImageUrl, toClientOriginalItem, toClientReleaseConfig } from '../lib/sanity-releases';
+ 
+ interface Props {
+   title: string;
+@@ -33,11 +33,11 @@
+ 
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+ const featuredRelease = await getFeaturedRelease();
+-const featuredReleaseUrl = featuredRelease ? `${base}/music/${featuredRelease.slug}/` : `${base}/originals/`;
++const featuredReleaseUrl = featuredRelease ? `${base}/originals/${featuredRelease.slug}/` : `${base}/originals/`;
+ const featuredClientRelease = featuredRelease ? toClientReleaseConfig(featuredRelease, base) : null;
+ const catalogOriginals = (await getCatalogOriginals()).map((item) => toClientOriginalItem(item, base));
+ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
+-const ogImageURL = new URL(ogImage.startsWith('/') ? `${base}${ogImage}` : ogImage, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
++const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
+ ---
+ <!doctype html>
+ <html lang="ru">
+diff --git a/src/pages/release.astro b/src/pages/release.astro
+--- a/src/pages/release.astro
++++ b/src/pages/release.astro
+@@ -4,7 +4,7 @@
+ const release = await getFeaturedRelease();
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+ const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
+-const targetPath = release ? `${base}/music/${release.slug}/` : `${base}/originals/`;
++const targetPath = release ? `${base}/originals/${release.slug}/` : `${base}/originals/`;
+ const canonicalURL = new URL(targetPath, siteOrigin).href;
+ const ogRaw = release ? release.ogImage || release.cover || '/img/og/release.jpg' : '/img/og/originals.jpg';
+ const ogImageURL = resolveOgImageUrl(ogRaw, base, siteOrigin);
+diff --git a/src/pages/[shortSlug].astro b/src/pages/[shortSlug].astro
+--- a/src/pages/[shortSlug].astro
++++ b/src/pages/[shortSlug].astro
+@@ -20,7 +20,7 @@
+ const { release } = Astro.props;
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+ const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
+-const targetPath = `${base}/music/${release.slug}/`;
++const targetPath = `${base}/originals/${release.slug}/`;
+ const canonicalURL = new URL(targetPath, siteOrigin).href;
+ const ogRaw = release.ogImage || release.cover || '/img/og/release.jpg';
+ const ogImageURL = resolveOgImageUrl(ogRaw, base, siteOrigin);
+diff --git a/src/pages/originals.astro b/src/pages/originals.astro
+deleted file mode 100644
+--- a/src/pages/originals.astro
++++ /dev/null
+@@ -1,59 +0,0 @@
+----
+-import Layout from '../layouts/Layout.astro';
+-
+-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+----
+-<Layout
+-  title="Авторские песни — Ника Моисеева"
+-  description="Авторские песни Ники Моисеевой. Смотрите музыкальные сниппеты, слушайте песни и заказывайте любимые композиции на эфире."
+-  ogTitle="Авторские песни — Ника Моисеева"
+-  ogDescription="Мои собственные композиции и музыкальные видео."
+-  ogImage="/img/og/originals.jpg"
+-  page="originals"
+-  bodyClass=""
+-  mainClass="wrap originals-page"
+->
+-  <Fragment slot="head">
+-    <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
+-    <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
+-    <link rel="stylesheet" href={`${base}/css/originals.css`}>
+-    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
+-    <style is:inline>
+-      .original-card:target{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+-      .original-card{scroll-margin-block:20px}
+-      .original-date{color:var(--gold);font-size:13px;font-weight:650}
+-      .original-description{margin:0 0 6px;color:var(--muted);font-size:14px;line-height:1.5}
+-      .original-premiere{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 5px 20px color-mix(in srgb,var(--gold) 18%,transparent)}
+-      .original-premiere .original-cover img{object-position:center}
+-      .original-premiere-badge{align-self:flex-start;color:var(--accent-ink);background:var(--gold);border-radius:5px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+-      @media(max-width:540px){.original-premiere.original-card{grid-template-columns:minmax(0,1fr)}.original-premiere .original-cover{aspect-ratio:1/1;height:auto;min-height:0}.original-premiere .original-cover img{object-fit:contain}}
+-      .original-platform-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:13px}
+-      #original-platform-status{color:var(--muted);font-size:13px;margin:6px 0 12px}
+-    </style>
+-  </Fragment>
+-
+-  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
+-  <section class="originals-hero">
+-    <div class="eyebrow">МОЁ ТВОРЧЕСТВО</div>
+-    <h1>Авторские песни</h1>
+-    <p>В каждой песне — частичка моей души. Здесь собраны мои собственные композиции, музыкальные видео и любимые песни, которые мы поём вместе на эфирах.</p>
+-    <div class="originals-quick"><a class="original-button" href={`${base}/videos/?type=original`}>Сниппеты моих песен</a></div>
+-  </section>
+-  <section class="original-list">
+-    <h2>Мои песни</h2>
+-    <div class="original-platform-controls">
+-      <span class="platform-switch-label">Смотреть на:</span>
+-      <div class="platform-switch" role="group" aria-label="Смотреть на">
+-        <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
+-        <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
+-      </div>
+-    </div>
+-    <p id="original-platform-status" role="status" hidden></p>
+-    <div id="original-grid" class="original-grid" aria-label="Авторские песни"></div>
+-  </section>
+-
+-  <Fragment slot="after-footer">
+-    <script is:inline src={`${base}/data/shorts-data.js?v=9`}></script>
+-    <script is:inline src={`${base}/js/originals.js?v=9`}></script>
+-  </Fragment>
+-</Layout>
+diff --git a/src/pages/originals/index.astro b/src/pages/originals/index.astro
+new file mode 100644
+--- /dev/null
++++ b/src/pages/originals/index.astro
+@@ -0,0 +1,59 @@
++---
++import Layout from '../../layouts/Layout.astro';
++
++const base = import.meta.env.BASE_URL.replace(/\/$/, '');
++---
++<Layout
++  title="Авторские песни — Ника Моисеева"
++  description="Авторские песни Ники Моисеевой. Смотрите музыкальные сниппеты, слушайте песни и заказывайте любимые композиции на эфире."
++  ogTitle="Авторские песни — Ника Моисеева"
++  ogDescription="Мои собственные композиции и музыкальные видео."
++  ogImage="/img/og/originals.jpg"
++  page="originals"
++  bodyClass=""
++  mainClass="wrap originals-page"
++>
++  <Fragment slot="head">
++    <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
++    <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
++    <link rel="stylesheet" href={`${base}/css/originals.css`}>
++    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
++    <style is:inline>
++      .original-card:target{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
++      .original-card{scroll-margin-block:20px}
++      .original-date{color:var(--gold);font-size:13px;font-weight:650}
++      .original-description{margin:0 0 6px;color:var(--muted);font-size:14px;line-height:1.5}
++      .original-premiere{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 5px 20px color-mix(in srgb,var(--gold) 18%,transparent)}
++      .original-premiere .original-cover img{object-position:center}
++      .original-premiere-badge{align-self:flex-start;color:var(--accent-ink);background:var(--gold);border-radius:5px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
++      @media(max-width:540px){.original-premiere.original-card{grid-template-columns:minmax(0,1fr)}.original-premiere .original-cover{aspect-ratio:1/1;height:auto;min-height:0}.original-premiere .original-cover img{object-fit:contain}}
++      .original-platform-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:13px}
++      #original-platform-status{color:var(--muted);font-size:13px;margin:6px 0 12px}
++    </style>
++  </Fragment>
++
++  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
++  <section class="originals-hero">
++    <div class="eyebrow">МОЁ ТВОРЧЕСТВО</div>
++    <h1>Авторские песни</h1>
++    <p>В каждой песне — частичка моей души. Здесь собраны мои собственные композиции, музыкальные видео и любимые песни, которые мы поём вместе на эфирах.</p>
++    <div class="originals-quick"><a class="original-button" href={`${base}/videos/?type=original`}>Сниппеты моих песен</a></div>
++  </section>
++  <section class="original-list">
++    <h2>Мои песни</h2>
++    <div class="original-platform-controls">
++      <span class="platform-switch-label">Смотреть на:</span>
++      <div class="platform-switch" role="group" aria-label="Смотреть на">
++        <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
++        <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
++      </div>
++    </div>
++    <p id="original-platform-status" role="status" hidden></p>
++    <div id="original-grid" class="original-grid" aria-label="Авторские песни"></div>
++  </section>
++
++  <Fragment slot="after-footer">
++    <script is:inline src={`${base}/data/shorts-data.js?v=9`}></script>
++    <script is:inline src={`${base}/js/originals.js?v=9`}></script>
++  </Fragment>
++</Layout>
+diff --git a/src/pages/music/[slug].astro b/src/pages/music/[slug].astro
+deleted file mode 100644
+--- a/src/pages/music/[slug].astro
++++ /dev/null
+@@ -1,401 +0,0 @@
+----
+-import Layout from '../../layouts/Layout.astro';
+-import {
+-  getReleases,
+-  resolveReleaseAsset,
+-  toClientReleaseConfig,
+-  type ReleaseData,
+-} from '../../lib/sanity-releases';
+-
+-export async function getStaticPaths() {
+-  const releases = await getReleases();
+-  return releases.map((release) => ({
+-    params: { slug: release.slug },
+-    props: { release },
+-  }));
+-}
+-
+-interface Props {
+-  release: ReleaseData;
+-}
+-
+-const { release } = Astro.props;
+-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+-const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
+-
+-const coverUrl = resolveReleaseAsset(release.cover, base);
+-const ogImage = release.ogImage || coverUrl || '/img/og/release.jpg';
+-const previewNewUrl = resolveReleaseAsset(release.snippets.previewNew || 'img/release-snippet-new.jpg', base);
+-const previewFirstUrl = resolveReleaseAsset(release.snippets.previewFirst || 'img/release-snippet-first.jpg', base);
+-const pageClientRelease = toClientReleaseConfig(release, base);
+-
+-const releaseMs = Date.parse(release.date);
+-const isReleasedAtBuild = Number.isFinite(releaseMs) && Date.now() >= releaseMs;
+-const mskDateLabel = Number.isFinite(releaseMs)
+-  ? `${new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }).format(releaseMs)} · ${new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' }).format(releaseMs)} МСК`
+-  : '';
+-const isoDatePublished = Number.isFinite(releaseMs) ? new Date(releaseMs).toISOString().slice(0, 10) : undefined;
+-
+-const extractYoutubeId = (raw?: string) => {
+-  if (!raw) return '';
+-  try {
+-    const u = new URL(raw);
+-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1).split('/')[0] || '';
+-    return u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/)?.[1] || '';
+-  } catch {
+-    return '';
+-  }
+-};
+-
+-const heroSnippetUrl = release.snippets.youtubeNew || release.snippets.youtube || '';
+-const heroSnippetId = extractYoutubeId(heroSnippetUrl);
+-const hasNewSnippet = Boolean(release.snippets.youtubeNew || release.snippets.vkNew || release.snippets.tiktokNew);
+-const hasFirstSnippet = Boolean(release.snippets.youtube || release.snippets.vk || release.snippets.tiktok);
+-const hasAnySnippet = hasNewSnippet || hasFirstSnippet;
+-
+-const canonicalUrl = new URL(`${base}/music/${release.slug}/`, siteOrigin).href;
+-const absoluteCoverUrl = new URL(coverUrl, siteOrigin).href;
+-const hashtagClean = release.hashtag.replace(/^#/, '');
+-
+-const jsonLd = {
+-  '@context': 'https://schema.org',
+-  '@type': 'MusicRecording',
+-  name: release.title,
+-  byArtist: {
+-    '@type': 'Person',
+-    '@id': 'https://aicheif.github.io/Clubnika/#nika',
+-    name: 'Ника Моисеева',
+-  },
+-  ...(isoDatePublished ? { datePublished: isoDatePublished } : {}),
+-  url: canonicalUrl,
+-  image: absoluteCoverUrl,
+-  inLanguage: 'ru',
+-};
+----
+-<Layout
+-  title={`${release.title} — Ника Моисеева${isReleasedAtBuild ? '' : ' | Скоро премьера'}`}
+-  description={`«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`}
+-  ogTitle={`${release.title} — Ника Моисеева`}
+-  ogDescription={`«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`}
+-  ogImage={ogImage}
+-  page={release.isFeatured ? 'release' : 'originals'}
+-  pageType="release"
+-  bodyClass=""
+-  mainClass="wrap release-page"
+-  mainState={isReleasedAtBuild ? 'out' : 'upcoming'}
+-  hidePlatforms={true}
+->
+-  <Fragment slot="head">
+-    <link rel="stylesheet" href={`${base}/css/release-achievements.css?v=3`}>
+-    <link rel="stylesheet" href={`${base}/css/release.css?v=78`}>
+-    <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
+-    <link rel="stylesheet" href={`${base}/css/release-live.css?v=5`}>
+-    <script is:inline define:vars={{ pageClientRelease }}>
+-      if (window.NikaSiteConfig && pageClientRelease) {
+-        window.NikaSiteConfig.release = Object.assign({}, window.NikaSiteConfig.release, pageClientRelease);
+-      }
+-    </script>
+-    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+-  </Fragment>
+-
+-  {release.showAchievements && (
+-    <section class="section achievement-board" id="release-achievements" hidden>
+-      <div class="eyebrow">НАШИ ОБЩИЕ ДОСТИЖЕНИЯ</div>
+-      <h2 class="achievement-heading">Наши клубничные достижения 🍓</h2>
+-      <div class="achievement-kpis">
+-        <div><strong id="achievement-videos">—</strong><span>Создано роликов</span></div>
+-        <div><strong id="achievement-views">—</strong><span>Всего просмотров</span></div>
+-      </div>
+-      <div class="achievement-platforms" id="achievement-platforms" hidden></div>
+-      <div class="achievement-goal"><span id="achievement-goal">Первая цель: 10 000</span><span id="achievement-percent">0%</span></div>
+-      <div class="achievement-progress" id="achievement-progress" role="progressbar" aria-label="Прогресс к следующей цели" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="0"><div class="achievement-fill" id="achievement-fill"></div></div>
+-      <p class="achievement-caption" id="achievement-caption">Загружаем статистику…</p>
+-      <div class="achievement-milestones" id="achievement-milestones"></div>
+-      <p class="achievement-message" id="achievement-message" role="status"></p>
+-      <p class="achievement-source" id="achievement-source">Загружаем статистику…</p>
+-      <div class="achievement-demo" id="achievement-demo" hidden>
+-        <h3>Тестовый режим</h3>
+-        <label>Просмотры <input id="achievement-slider" aria-label="Тестовое количество просмотров" type="range" min="0" max="500000" step="100" value="0"></label>
+-        <label>Точное число просмотров <input id="achievement-demo-views" type="number" min="0" step="1" value="0"></label>
+-        <label>Количество роликов <input id="achievement-demo-videos" type="number" min="0" step="1" value="0"></label>
+-        <div class="achievement-demo-buttons">
+-          <button class="button gold" id="achievement-next" type="button">Следующая цель</button>
+-          <button class="button" id="achievement-reset" type="button">Сброс</button>
+-          <a class="button" href={`${base}/music/${release.slug}/#fan-clips`}>Выйти из теста</a>
+-        </div>
+-      </div>
+-      <div class="achievement-sparks" id="achievement-sparks" aria-hidden="true"></div>
+-    </section>
+-  )}
+-
+-  <section class="release" aria-labelledby="release-title">
+-    <div class="release-art">
+-      <div class="cover">
+-        <div class="release-disc" id="cover-placeholder" aria-hidden="true" hidden><span>♫</span></div>
+-        <img id="cover" src={coverUrl} alt={`Обложка сингла ${release.title}`} width="1120" height="1120">
+-      </div>
+-    </div>
+-    <div class="release-intro">
+-      <div class="eyebrow" id="release-hero-status">{isReleasedAtBuild ? 'ПРЕМЬЕРА СОСТОЯЛАСЬ' : 'СКОРО ПРЕМЬЕРА ПЕСНИ'}</div>
+-      <h1 id="release-title">{release.title}</h1>
+-      <div class="release-clock">
+-        <p class="countdown-label" id="countdown-label">До выхода</p>
+-        <div class="countdown" id="countdown" aria-labelledby="countdown-label">
+-          <div><strong id="days">–</strong><small>дн.</small></div>
+-          <div><strong id="hours">–</strong><small>ч.</small></div>
+-          <div><strong id="minutes">–</strong><small>мин.</small></div>
+-          <div><strong id="seconds">–</strong><small>сек.</small></div>
+-        </div>
+-        <p class="date" id="release-date" data-only="out">{mskDateLabel}</p>
+-      </div>
+-    </div>
+-    <div class="release-hero-actions">
+-      {release.boostyPrerelease && (
+-        <aside class="boosty-prerelease" id="boosty-prerelease" data-only="upcoming" aria-label="Пререлиз на Boosty">
+-          <a class="button" id="boosty-prerelease-link" href={release.boostyPrerelease} target="_blank" rel="noopener noreferrer">
+-            <img src="https://www.google.com/s2/favicons?domain=boosty.to&sz=64" alt="" width="24" height="24" loading="lazy">
+-            Слушать до премьеры на Boosty ↗
+-          </a>
+-        </aside>
+-      )}
+-      {heroSnippetUrl && (
+-        <a
+-          class="button"
+-          id="release-listen-snippet"
+-          href={heroSnippetUrl}
+-          target="_blank"
+-          rel="noopener noreferrer"
+-          data-only="upcoming"
+-          data-video-player="always"
+-          data-video-id={heroSnippetId || undefined}
+-          data-video-type="short"
+-          data-video-title={`${release.title} — новый сниппет`}
+-          aria-label="Смотреть новый сниппет на YouTube"
+-        >
+-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
+-          <span>Отрывок</span>
+-        </a>
+-      )}
+-      <button type="button" class="button" id="release-share">
+-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
+-        <span aria-live="polite">Поделиться</span>
+-      </button>
+-    </div>
+-  </section>
+-
+-  <section class="section release-actions" aria-labelledby="release-status">
+-    <div class="eyebrow" id="release-status">ПРЕСЕЙВЫ</div>
+-    <h2 id="presave-heading" data-only="upcoming">Сохраните песню заранее</h2>
+-    {release.presavePlatforms.length > 0 && (
+-      <div class="presave-platforms presave-icon-row" id="presave-platforms" data-only="upcoming" aria-label="Пресейв на музыкальных площадках">
+-        {release.presavePlatforms.map((platform) => (
+-          <a class="snippet-link" title={platform.title} href={platform.url} target="_blank" rel="noopener noreferrer">
+-            {platform.iconDomain === 'spotify' ? (
+-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#191414" stroke-linecap="round"><path d="M5.5 9c4.6-1.6 9.2-1 13 1.3" stroke-width="2"/><path d="M6.5 12.5c3.9-1.1 7.7-.7 10.9 1.2" stroke-width="1.7"/><path d="M7.5 16c3.1-.8 6.1-.4 8.8 1.1" stroke-width="1.5"/></g></svg>
+-            ) : platform.iconDomain ? (
+-              <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(platform.iconDomain)}&sz=64`} alt="" width="24" height="24" loading="lazy">
+-            ) : null}
+-            {platform.title}
+-          </a>
+-        ))}
+-      </div>
+-    )}
+-    <div class="release-copy">
+-      <p id="release-description" data-only="out">{release.description}</p>
+-      {release.presave && (
+-        <>
+-          <p class="release-listen-note" id="presave-thanks" data-only="upcoming">
+-            Чтобы не пропустить выход моей новой песни, перейдите на <a id="presave-inline-link" href={release.presave} target="_blank" rel="noopener noreferrer">band.link <span aria-hidden="true">↗</span></a> и нажмите кнопку «Пресейв» на любимых музыкальных площадках.
+-          </p>
+-          <a class="button" id="presave-hero" data-only="upcoming" href={release.presave} target="_blank" rel="noopener" data-analytics-ready="true">
+-            <svg class="presave-bookmark" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/><path d="M12 7v6m-3-3h6"/></svg>
+-            <span id="presave-hero-note">Сохранить (band.link)</span>
+-            <span aria-hidden="true">↗</span>
+-          </a>
+-        </>
+-      )}
+-      <div id="platform-section" data-only="out" hidden>
+-        <p class="release-listen-note">Слушайте на любимой музыкальной площадке</p>
+-        <div class="presave-platforms" id="platform-links" aria-label="Слушать песню на музыкальных площадках"></div>
+-      </div>
+-      <div class="actions" data-only="out">
+-        <a class="button gold" id="listen-hero" data-only="out" target="_blank" rel="noopener noreferrer" hidden>Слушать песню ↗</a>
+-      </div>
+-      <p class="release-listen-note" id="release-listen-note" data-only="out" role="status" hidden></p>
+-      <p class="release-demo-note" id="release-demo-note" hidden>Тестовый режим: настоящий релиз не изменён.</p>
+-    </div>
+-  </section>
+-
+-  {hasAnySnippet && (
+-    <section class="section release-snippet" aria-labelledby="snippet-title">
+-      <div class="eyebrow">ПЕРВЫЕ НОТЫ</div>
+-      <h2 id="snippet-title">Послушайте сниппеты новой песни</h2>
+-      <p>Фрагменты песни «{release.title}» уже доступны на любимых площадках.</p>
+-      <div class="snippet-cards" data-stagger>
+-        {hasNewSnippet && (
+-          <article class="snippet-card snippet-card-new">
+-            <a
+-              class="snippet-preview"
+-              data-snippet="vkNew"
+-              href={release.snippets.vkNew || release.snippets.youtubeNew || release.snippets.tiktokNew}
+-              target="_blank"
+-              rel="noopener"
+-              aria-label={`Смотреть новый фрагмент ${release.title}`}
+-            >
+-              <img src={previewNewUrl} alt={`Новый фрагмент песни ${release.title}`} loading="lazy">
+-            </a>
+-            <div class="snippet-copy">
+-              <span class="snippet-label">НОВИНКА</span>
+-              <h3>Новый сниппет</h3>
+-              <div class="snippet-platforms">
+-                {release.snippets.youtubeNew && (
+-                  <a class="snippet-link" data-snippet="youtubeNew" href={release.snippets.youtubeNew} target="_blank" rel="noopener"><span class="snippet-icon snippet-youtube" aria-hidden="true">▶</span><span>YouTube Shorts</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
+-                )}
+-                {release.snippets.vkNew && (
+-                  <a class="snippet-link" data-snippet="vkNew" href={release.snippets.vkNew} target="_blank" rel="noopener"><span class="snippet-icon snippet-vk" aria-hidden="true">ВК</span><span>VK Клипы</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
+-                )}
+-                <a hidden class="snippet-link" data-snippet="tiktokNew" href={release.snippets.tiktokNew || '#'} target="_blank" rel="noopener"><span class="snippet-icon snippet-tiktok" aria-hidden="true">♫</span><span>TikTok</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
+-              </div>
+-            </div>
+-          </article>
+-        )}
+-        {hasFirstSnippet && (
+-          <article class="snippet-card">
+-            <a
+-              class="snippet-preview"
+-              data-snippet="vk"
+-              href={release.snippets.vk || release.snippets.youtube || release.snippets.tiktok}
+-              target="_blank"
+-              rel="noopener"
+-              aria-label={`Смотреть первый фрагмент ${release.title}`}
+-            >
+-              <img src={previewFirstUrl} alt={`Первый фрагмент песни ${release.title}`} loading="lazy">
+-            </a>
+-            <div class="snippet-copy">
+-              <span class="snippet-label">ПЕРВОЕ ЗНАКОМСТВО</span>
+-              <h3>Первый сниппет</h3>
+-              <div class="snippet-platforms">
+-                {release.snippets.youtube && (
+-                  <a class="snippet-link" data-snippet="youtube" href={release.snippets.youtube} target="_blank" rel="noopener"><span class="snippet-icon snippet-youtube" aria-hidden="true">▶</span><span>YouTube Shorts</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
+-                )}
+-                {release.snippets.vk && (
+-                  <a class="snippet-link" data-snippet="vk" href={release.snippets.vk} target="_blank" rel="noopener"><span class="snippet-icon snippet-vk" aria-hidden="true">ВК</span><span>VK Клипы</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
+-                )}
+-                <a hidden class="snippet-link" data-snippet="tiktok" href={release.snippets.tiktok || '#'} target="_blank" rel="noopener"><span class="snippet-icon snippet-tiktok" aria-hidden="true">♫</span><span>TikTok</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
+-              </div>
+-            </div>
+-          </article>
+-        )}
+-      </div>
+-    </section>
+-  )}
+-
+-  <section class="section" id="story-section" hidden={!release.story}>
+-    <h2>История песни</h2>
+-    <p id="story" style="white-space: pre-line;">{release.story}</p>
+-  </section>
+-  <section class="section" id="teaser-section" hidden={!release.teaser}>
+-    <h2>Тизер</h2>
+-    <video id="teaser" src={release.teaser || undefined} controls playsinline preload="none"></video>
+-  </section>
+-
+-  {release.showFanClips && (
+-    <section class="section" id="fan-clips">
+-      <div class="eyebrow">СОЗДАЁМ ВМЕСТЕ С НИКОЙ</div>
+-      <h2>Станьте частью премьеры!</h2>
+-      <p class="fan-intro">Дорогие клубнички, снимайте свои ролики под «{release.title}» и делитесь ими со мной — ваши видео помогают песне продвигаться в соцсетях. Очень жду ваших творческих идей! 🍓</p>
+-      <div class="fan-steps">
+-        <span><b>1</b> Выберите звук</span>
+-        <span><b>2</b> Снимите ролик</span>
+-        <span><b>3</b> Опубликуйте с <button type="button" class="hashtag" id="copy-hashtag" aria-label={`Скопировать хештег ${hashtagClean}`}>{release.hashtag} <span aria-hidden="true">⧉</span></button><span class="hashtag-status" id="hashtag-status" role="status" hidden></span></span>
+-      </div>
+-      <div class="fan-grid" id="fan-sound-choice">
+-        {(release.vkSound || release.snippets.vkNew || release.snippets.vk) && (
+-          <article class="fan-card">
+-            <h3><span class="snippet-icon snippet-vk" aria-hidden="true">ВК</span> VK Клипы</h3>
+-            <div class="fan-sound-links">
+-              {(release.vkSound || release.snippets.vkNew) && (
+-                <a class="button" id="vk-sound" href={release.vkSound || release.snippets.vkNew} target="_blank" rel="noopener noreferrer">{release.vkSound ? 'Открыть звук ↗' : 'Новый сниппет ↗'}</a>
+-              )}
+-              {release.snippets.vk && (
+-                <a class="button" data-snippet="vk" href={release.snippets.vk} target="_blank" rel="noopener noreferrer">Первый сниппет ↗</a>
+-              )}
+-            </div>
+-            <p class="fan-note" id="vk-note">Попробуйте использовать звук клипа.</p>
+-            <details class="fan-details" data-challenge-platform="vk"><summary>Как снять ролик</summary><ol><li>Откройте клип в приложении ВКонтакте.</li><li>Нажмите на звук и выберите создание клипа, если доступно.</li><li>Добавьте своё видео и хештег.</li></ol></details>
+-          </article>
+-        )}
+-        {(release.youtubeSound || release.snippets.youtubeNew || release.snippets.youtube) && (
+-          <article class="fan-card">
+-            <h3><span class="snippet-icon snippet-youtube" aria-hidden="true">▶</span> YouTube Shorts</h3>
+-            <div class="fan-sound-links">
+-              {(release.youtubeSound || release.snippets.youtubeNew) && (
+-                <a class="button" id="youtube-sound" href={release.youtubeSound || release.snippets.youtubeNew} target="_blank" rel="noopener noreferrer">{release.youtubeSound ? 'Открыть звук ↗' : 'Новый сниппет ↗'}</a>
+-              )}
+-              {release.snippets.youtube && (
+-                <a class="button" data-snippet="youtube" href={release.snippets.youtube} target="_blank" rel="noopener noreferrer">Первый сниппет ↗</a>
+-              )}
+-            </div>
+-            <p class="fan-note" id="youtube-note">Попробуйте функцию «Ремикс».</p>
+-            <details class="fan-details" data-challenge-platform="youtube"><summary>Как снять ролик</summary><ol><li>Откройте Shorts в приложении YouTube.</li><li>Выберите «Ремикс» или значок звука, если доступно.</li><li>Добавьте своё видео и хештег.</li></ol></details>
+-          </article>
+-        )}
+-        <article hidden class="fan-card">
+-          <h3><span class="snippet-icon snippet-tiktok" aria-hidden="true">♫</span> TikTok</h3>
+-          <a class="button" id="tiktok-sound" href={release.tiktokSound || release.snippets.tiktokNew || '#'} target="_blank" rel="noopener noreferrer">Открыть сниппет ↗</a>
+-          <p class="fan-note" id="tiktok-note">Попробуйте использовать звук ролика.</p>
+-          <details class="fan-details" data-challenge-platform="tiktok"><summary>Как снять ролик</summary><ol><li>Откройте ролик в TikTok.</li><li>Нажмите на значок звука и выберите «Использовать звук», если доступно.</li><li>Добавьте своё видео и хештег.</li></ol></details>
+-        </article>
+-      </div>
+-      <div class="fan-curated" aria-labelledby="fan-curated-title">
+-        <h3 id="fan-curated-title">Ролики наших клубничек 🍓</h3>
+-        <div class="fan-curated-track" id="fan-curated-track" aria-busy="true">
+-          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
+-          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
+-          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
+-          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
+-          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
+-          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
+-        </div>
+-        <p id="fan-curated-status" role="status" hidden></p>
+-        <a class="button gold fan-curated-cta" href="#fan-sound-choice">Снять свой ролик ↑</a>
+-      </div>
+-      <details class="fan-details fan-ideas">
+-        <summary>Что можно снять?</summary>
+-        <div class="ideas"><span>🌿 Красивые виды природы</span><span>🐾 Домашние любимцы</span><span>❤️ Семейные моменты</span><span>💃 Танец</span><span>🏙 Любимый город</span><span>📷 История в фотографиях</span><span>✨ Ваши эмоции</span></div>
+-        <p>Не нужен профессиональный монтаж. Главное — ваше настроение и фантазия!</p>
+-      </details>
+-      <p>Поделитесь ссылкой на ролик с нами — будем рады увидеть ваши работы.</p>
+-      <div class="actions">
+-        <a class="button" href="https://t.me/nikamoiseeva" target="_blank" rel="noopener noreferrer">Сообщество в Telegram</a>
+-        <a class="button" href="https://vk.ru/nikamoiseevaa" target="_blank" rel="noopener noreferrer">Сообщество ВКонтакте</a>
+-      </div>
+-    </section>
+-  )}
+-
+-  {release.presave && (
+-    <section class="section presave" id="presave-section" data-only="upcoming">
+-      <div class="eyebrow presave-reminder-eyebrow">СПАСИБО ЗА ПОДДЕРЖКУ</div>
+-      <div class="presave-reminder-intro">
+-        <img id="presave-reminder-cover" src={coverUrl} width="72" height="72" alt="" loading="lazy">
+-        <div class="presave-copy"><h2>Встретим премьеру вместе!</h2></div>
+-      </div>
+-      <p class="presave-reminder-message">Пресейвы помогают моей песне стать заметнее на музыкальных площадках в первые дни после выхода. Спасибо каждому, кто сохраняет «{release.title}» заранее и поддерживает моё творчество! 🙏</p>
+-      <div class="presave-action">
+-        <a class="button gold" id="presave-link" href={release.presave} target="_blank" rel="noopener" data-analytics-ready="true">
+-          <svg class="presave-bookmark" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/><path d="M12 7v6m-3-3h6"/></svg>
+-          <span data-link-label>Сделать пресейв ↗</span>
+-        </a>
+-        <p class="fan-note" id="presave-note">Выберите любимую музыкальную площадку.</p>
+-      </div>
+-    </section>
+-  )}
+-
+-  <Fragment slot="after-footer">
+-    <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
+-    <script is:inline src={`${base}/js/release-live.js?v=27`} defer></script>
+-    {release.showFanClips && <script is:inline src={`${base}/js/release-featured.js?v=3`} defer></script>}
+-    {release.showAchievements && <script is:inline src={`${base}/js/release-achievements.js?v=9`}></script>}
+-    <script is:inline src={`${base}/js/release-motion.js?v=2`} defer></script>
+-  </Fragment>
+-</Layout>
+diff --git a/src/pages/originals/[slug].astro b/src/pages/originals/[slug].astro
+new file mode 100644
+--- /dev/null
++++ b/src/pages/originals/[slug].astro
+@@ -0,0 +1,404 @@
++---
++import Layout from '../../layouts/Layout.astro';
++import {
++  getPageReleases,
++  resolveOgImageUrl,
++  resolveReleaseAsset,
++  toClientReleaseConfig,
++  type ReleaseData,
++} from '../../lib/sanity-releases';
++
++export async function getStaticPaths() {
++  const releases = await getPageReleases();
++  return releases.map((release) => ({
++    params: { slug: release.slug },
++    props: { release },
++  }));
++}
++
++interface Props {
++  release: ReleaseData;
++}
++
++const { release } = Astro.props;
++const base = import.meta.env.BASE_URL.replace(/\/$/, '');
++const siteOrigin = Astro.site ?? new URL('https://aicheif.github.io/Clubnika/');
++
++const coverUrl = resolveReleaseAsset(release.cover, base);
++const ogImage = release.ogImage || coverUrl || '/img/og/release.jpg';
++const previewNewUrl = resolveReleaseAsset(release.snippets.previewNew || 'img/release-snippet-new.jpg', base);
++const previewFirstUrl = resolveReleaseAsset(release.snippets.previewFirst || 'img/release-snippet-first.jpg', base);
++const pageClientRelease = toClientReleaseConfig(release, base);
++
++const releaseMs = Date.parse(release.date);
++const isReleasedAtBuild = Number.isFinite(releaseMs) && Date.now() >= releaseMs;
++const mskDateLabel = Number.isFinite(releaseMs)
++  ? `${new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }).format(releaseMs)} · ${new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' }).format(releaseMs)} МСК`
++  : '';
++const isoDatePublished = Number.isFinite(releaseMs) ? new Date(releaseMs).toISOString().slice(0, 10) : undefined;
++
++const extractYoutubeId = (raw?: string) => {
++  if (!raw) return '';
++  try {
++    const u = new URL(raw);
++    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1).split('/')[0] || '';
++    return u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/)?.[1] || '';
++  } catch {
++    return '';
++  }
++};
++
++const heroSnippetUrl = release.snippets.youtubeNew || release.snippets.youtube || '';
++const heroSnippetId = extractYoutubeId(heroSnippetUrl);
++const hasNewSnippet = Boolean(release.snippets.youtubeNew || release.snippets.vkNew || release.snippets.tiktokNew);
++const hasFirstSnippet = Boolean(release.snippets.youtube || release.snippets.vk || release.snippets.tiktok);
++const hasAnySnippet = hasNewSnippet || hasFirstSnippet;
++
++const canonicalUrl = new URL(`${base}/originals/${release.slug}/`, siteOrigin).href;
++const absoluteCoverUrl = coverUrl
++  ? new URL(coverUrl, siteOrigin).href
++  : resolveOgImageUrl(ogImage, base, siteOrigin);
++const hashtagClean = release.hashtag.replace(/^#/, '');
++
++const jsonLd = {
++  '@context': 'https://schema.org',
++  '@type': 'MusicRecording',
++  name: release.title,
++  byArtist: {
++    '@type': 'Person',
++    '@id': 'https://aicheif.github.io/Clubnika/#nika',
++    name: 'Ника Моисеева',
++  },
++  ...(isoDatePublished ? { datePublished: isoDatePublished } : {}),
++  url: canonicalUrl,
++  image: absoluteCoverUrl,
++  inLanguage: 'ru',
++};
++---
++<Layout
++  title={`${release.title} — Ника Моисеева${isReleasedAtBuild ? '' : ' | Скоро премьера'}`}
++  description={`«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`}
++  ogTitle={`${release.title} — Ника Моисеева`}
++  ogDescription={`«${release.title}» — песня Ники Моисеевой. Музыка, видео и творчество клубничного сообщества.`}
++  ogImage={ogImage}
++  page={release.isFeatured ? 'release' : 'originals'}
++  pageType="release"
++  bodyClass=""
++  mainClass="wrap release-page"
++  mainState={isReleasedAtBuild ? 'out' : 'upcoming'}
++  hidePlatforms={true}
++>
++  <Fragment slot="head">
++    <link rel="stylesheet" href={`${base}/css/release-achievements.css?v=3`}>
++    <link rel="stylesheet" href={`${base}/css/release.css?v=78`}>
++    <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
++    <link rel="stylesheet" href={`${base}/css/release-live.css?v=5`}>
++    <script is:inline define:vars={{ pageClientRelease }}>
++      if (window.NikaSiteConfig && pageClientRelease) {
++        window.NikaSiteConfig.release = Object.assign({}, window.NikaSiteConfig.release || {}, pageClientRelease);
++      }
++    </script>
++    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
++  </Fragment>
++
++  {release.showAchievements && (
++    <section class="section achievement-board" id="release-achievements" hidden>
++      <div class="eyebrow">НАШИ ОБЩИЕ ДОСТИЖЕНИЯ</div>
++      <h2 class="achievement-heading">Наши клубничные достижения 🍓</h2>
++      <div class="achievement-kpis">
++        <div><strong id="achievement-videos">—</strong><span>Создано роликов</span></div>
++        <div><strong id="achievement-views">—</strong><span>Всего просмотров</span></div>
++      </div>
++      <div class="achievement-platforms" id="achievement-platforms" hidden></div>
++      <div class="achievement-goal"><span id="achievement-goal">Первая цель: 10 000</span><span id="achievement-percent">0%</span></div>
++      <div class="achievement-progress" id="achievement-progress" role="progressbar" aria-label="Прогресс к следующей цели" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="0"><div class="achievement-fill" id="achievement-fill"></div></div>
++      <p class="achievement-caption" id="achievement-caption">Загружаем статистику…</p>
++      <div class="achievement-milestones" id="achievement-milestones"></div>
++      <p class="achievement-message" id="achievement-message" role="status"></p>
++      <p class="achievement-source" id="achievement-source">Загружаем статистику…</p>
++      <div class="achievement-demo" id="achievement-demo" hidden>
++        <h3>Тестовый режим</h3>
++        <label>Просмотры <input id="achievement-slider" aria-label="Тестовое количество просмотров" type="range" min="0" max="500000" step="100" value="0"></label>
++        <label>Точное число просмотров <input id="achievement-demo-views" type="number" min="0" step="1" value="0"></label>
++        <label>Количество роликов <input id="achievement-demo-videos" type="number" min="0" step="1" value="0"></label>
++        <div class="achievement-demo-buttons">
++          <button class="button gold" id="achievement-next" type="button">Следующая цель</button>
++          <button class="button" id="achievement-reset" type="button">Сброс</button>
++          <a class="button" href={`${base}/originals/${release.slug}/#fan-clips`}>Выйти из теста</a>
++        </div>
++      </div>
++      <div class="achievement-sparks" id="achievement-sparks" aria-hidden="true"></div>
++    </section>
++  )}
++
++  <section class="release" aria-labelledby="release-title">
++    <div class="release-art">
++      <div class="cover">
++        <div class="release-disc" id="cover-placeholder" aria-hidden="true" hidden={Boolean(coverUrl)}><span>♫</span></div>
++        {coverUrl && <img id="cover" src={coverUrl} alt={`Обложка сингла ${release.title}`} width="1120" height="1120">}
++      </div>
++    </div>
++    <div class="release-intro">
++      <div class="eyebrow" id="release-hero-status">{isReleasedAtBuild ? 'ПРЕМЬЕРА СОСТОЯЛАСЬ' : 'СКОРО ПРЕМЬЕРА ПЕСНИ'}</div>
++      <h1 id="release-title">{release.title}</h1>
++      <div class="release-clock">
++        <p class="countdown-label" id="countdown-label">До выхода</p>
++        <div class="countdown" id="countdown" aria-labelledby="countdown-label">
++          <div><strong id="days">–</strong><small>дн.</small></div>
++          <div><strong id="hours">–</strong><small>ч.</small></div>
++          <div><strong id="minutes">–</strong><small>мин.</small></div>
++          <div><strong id="seconds">–</strong><small>сек.</small></div>
++        </div>
++        <p class="date" id="release-date" data-only="out">{mskDateLabel}</p>
++      </div>
++    </div>
++    <div class="release-hero-actions">
++      {release.boostyPrerelease && (
++        <aside class="boosty-prerelease" id="boosty-prerelease" data-only="upcoming" aria-label="Пререлиз на Boosty">
++          <a class="button" id="boosty-prerelease-link" href={release.boostyPrerelease} target="_blank" rel="noopener noreferrer">
++            <img src="https://www.google.com/s2/favicons?domain=boosty.to&sz=64" alt="" width="24" height="24" loading="lazy">
++            Слушать до премьеры на Boosty ↗
++          </a>
++        </aside>
++      )}
++      {heroSnippetUrl && (
++        <a
++          class="button"
++          id="release-listen-snippet"
++          href={heroSnippetUrl}
++          target="_blank"
++          rel="noopener noreferrer"
++          data-only="upcoming"
++          data-video-player="always"
++          data-video-id={heroSnippetId || undefined}
++          data-video-type="short"
++          data-video-title={`${release.title} — новый сниппет`}
++          aria-label="Смотреть новый сниппет на YouTube"
++        >
++          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
++          <span>Отрывок</span>
++        </a>
++      )}
++      <button type="button" class="button" id="release-share">
++        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
++        <span aria-live="polite">Поделиться</span>
++      </button>
++    </div>
++  </section>
++
++  <section class="section release-actions" aria-labelledby="release-status">
++    <div class="eyebrow" id="release-status">ПРЕСЕЙВЫ</div>
++    <h2 id="presave-heading" data-only="upcoming">Сохраните песню заранее</h2>
++    {release.presavePlatforms.length > 0 && (
++      <div class="presave-platforms presave-icon-row" id="presave-platforms" data-only="upcoming" aria-label="Пресейв на музыкальных площадках">
++        {release.presavePlatforms.map((platform) => (
++          <a class="snippet-link" title={platform.title} href={platform.url} target="_blank" rel="noopener noreferrer">
++            {platform.iconDomain === 'spotify' ? (
++              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#191414" stroke-linecap="round"><path d="M5.5 9c4.6-1.6 9.2-1 13 1.3" stroke-width="2"/><path d="M6.5 12.5c3.9-1.1 7.7-.7 10.9 1.2" stroke-width="1.7"/><path d="M7.5 16c3.1-.8 6.1-.4 8.8 1.1" stroke-width="1.5"/></g></svg>
++            ) : platform.iconDomain ? (
++              <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(platform.iconDomain)}&sz=64`} alt="" width="24" height="24" loading="lazy">
++            ) : null}
++            {platform.title}
++          </a>
++        ))}
++      </div>
++    )}
++    <div class="release-copy">
++      <p id="release-description" data-only="out">{release.description}</p>
++      {release.presave && (
++        <>
++          <p class="release-listen-note" id="presave-thanks" data-only="upcoming">
++            Чтобы не пропустить выход моей новой песни, перейдите на <a id="presave-inline-link" href={release.presave} target="_blank" rel="noopener noreferrer">band.link <span aria-hidden="true">↗</span></a> и нажмите кнопку «Пресейв» на любимых музыкальных площадках.
++          </p>
++          <a class="button" id="presave-hero" data-only="upcoming" href={release.presave} target="_blank" rel="noopener" data-analytics-ready="true">
++            <svg class="presave-bookmark" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/><path d="M12 7v6m-3-3h6"/></svg>
++            <span id="presave-hero-note">Сохранить (band.link)</span>
++            <span aria-hidden="true">↗</span>
++          </a>
++        </>
++      )}
++      <div id="platform-section" data-only="out" hidden>
++        <p class="release-listen-note">Слушайте на любимой музыкальной площадке</p>
++        <div class="presave-platforms" id="platform-links" aria-label="Слушать песню на музыкальных площадках"></div>
++      </div>
++      <div class="actions" data-only="out">
++        <a class="button gold" id="listen-hero" data-only="out" target="_blank" rel="noopener noreferrer" hidden>Слушать песню ↗</a>
++      </div>
++      <p class="release-listen-note" id="release-listen-note" data-only="out" role="status" hidden></p>
++      <p class="release-demo-note" id="release-demo-note" hidden>Тестовый режим: настоящий релиз не изменён.</p>
++    </div>
++  </section>
++
++  {hasAnySnippet && (
++    <section class="section release-snippet" aria-labelledby="snippet-title">
++      <div class="eyebrow">ПЕРВЫЕ НОТЫ</div>
++      <h2 id="snippet-title">Послушайте сниппеты новой песни</h2>
++      <p>Фрагменты песни «{release.title}» уже доступны на любимых площадках.</p>
++      <div class="snippet-cards" data-stagger>
++        {hasNewSnippet && (
++          <article class="snippet-card snippet-card-new">
++            <a
++              class="snippet-preview"
++              data-snippet="vkNew"
++              href={release.snippets.vkNew || release.snippets.youtubeNew || release.snippets.tiktokNew}
++              target="_blank"
++              rel="noopener"
++              aria-label={`Смотреть новый фрагмент ${release.title}`}
++            >
++              <img src={previewNewUrl} alt={`Новый фрагмент песни ${release.title}`} loading="lazy">
++            </a>
++            <div class="snippet-copy">
++              <span class="snippet-label">НОВИНКА</span>
++              <h3>Новый сниппет</h3>
++              <div class="snippet-platforms">
++                {release.snippets.youtubeNew && (
++                  <a class="snippet-link" data-snippet="youtubeNew" href={release.snippets.youtubeNew} target="_blank" rel="noopener"><span class="snippet-icon snippet-youtube" aria-hidden="true">▶</span><span>YouTube Shorts</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
++                )}
++                {release.snippets.vkNew && (
++                  <a class="snippet-link" data-snippet="vkNew" href={release.snippets.vkNew} target="_blank" rel="noopener"><span class="snippet-icon snippet-vk" aria-hidden="true">ВК</span><span>VK Клипы</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
++                )}
++                <a hidden class="snippet-link" data-snippet="tiktokNew" href={release.snippets.tiktokNew || '#'} target="_blank" rel="noopener"><span class="snippet-icon snippet-tiktok" aria-hidden="true">♫</span><span>TikTok</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
++              </div>
++            </div>
++          </article>
++        )}
++        {hasFirstSnippet && (
++          <article class="snippet-card">
++            <a
++              class="snippet-preview"
++              data-snippet="vk"
++              href={release.snippets.vk || release.snippets.youtube || release.snippets.tiktok}
++              target="_blank"
++              rel="noopener"
++              aria-label={`Смотреть первый фрагмент ${release.title}`}
++            >
++              <img src={previewFirstUrl} alt={`Первый фрагмент песни ${release.title}`} loading="lazy">
++            </a>
++            <div class="snippet-copy">
++              <span class="snippet-label">ПЕРВОЕ ЗНАКОМСТВО</span>
++              <h3>Первый сниппет</h3>
++              <div class="snippet-platforms">
++                {release.snippets.youtube && (
++                  <a class="snippet-link" data-snippet="youtube" href={release.snippets.youtube} target="_blank" rel="noopener"><span class="snippet-icon snippet-youtube" aria-hidden="true">▶</span><span>YouTube Shorts</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
++                )}
++                {release.snippets.vk && (
++                  <a class="snippet-link" data-snippet="vk" href={release.snippets.vk} target="_blank" rel="noopener"><span class="snippet-icon snippet-vk" aria-hidden="true">ВК</span><span>VK Клипы</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
++                )}
++                <a hidden class="snippet-link" data-snippet="tiktok" href={release.snippets.tiktok || '#'} target="_blank" rel="noopener"><span class="snippet-icon snippet-tiktok" aria-hidden="true">♫</span><span>TikTok</span><span class="snippet-arrow" aria-hidden="true">↗</span></a>
++              </div>
++            </div>
++          </article>
++        )}
++      </div>
++    </section>
++  )}
++
++  <section class="section" id="story-section" hidden={!release.story}>
++    <h2>История песни</h2>
++    <p id="story" style="white-space: pre-line;">{release.story}</p>
++  </section>
++  <section class="section" id="teaser-section" hidden={!release.teaser}>
++    <h2>Тизер</h2>
++    <video id="teaser" src={release.teaser || undefined} controls playsinline preload="none"></video>
++  </section>
++
++  {release.showFanClips && (
++    <section class="section" id="fan-clips">
++      <div class="eyebrow">СОЗДАЁМ ВМЕСТЕ С НИКОЙ</div>
++      <h2>Станьте частью премьеры!</h2>
++      <p class="fan-intro">Дорогие клубнички, снимайте свои ролики под «{release.title}» и делитесь ими со мной — ваши видео помогают песне продвигаться в соцсетях. Очень жду ваших творческих идей! 🍓</p>
++      <div class="fan-steps">
++        <span><b>1</b> Выберите звук</span>
++        <span><b>2</b> Снимите ролик</span>
++        <span><b>3</b> Опубликуйте с <button type="button" class="hashtag" id="copy-hashtag" aria-label={`Скопировать хештег ${hashtagClean}`}>{release.hashtag} <span aria-hidden="true">⧉</span></button><span class="hashtag-status" id="hashtag-status" role="status" hidden></span></span>
++      </div>
++      <div class="fan-grid" id="fan-sound-choice">
++        {(release.vkSound || release.snippets.vkNew || release.snippets.vk) && (
++          <article class="fan-card">
++            <h3><span class="snippet-icon snippet-vk" aria-hidden="true">ВК</span> VK Клипы</h3>
++            <div class="fan-sound-links">
++              {(release.vkSound || release.snippets.vkNew) && (
++                <a class="button" id="vk-sound" href={release.vkSound || release.snippets.vkNew} target="_blank" rel="noopener noreferrer">{release.vkSound ? 'Открыть звук ↗' : 'Новый сниппет ↗'}</a>
++              )}
++              {release.snippets.vk && (
++                <a class="button" data-snippet="vk" href={release.snippets.vk} target="_blank" rel="noopener noreferrer">Первый сниппет ↗</a>
++              )}
++            </div>
++            <p class="fan-note" id="vk-note">Попробуйте использовать звук клипа.</p>
++            <details class="fan-details" data-challenge-platform="vk"><summary>Как снять ролик</summary><ol><li>Откройте клип в приложении ВКонтакте.</li><li>Нажмите на звук и выберите создание клипа, если доступно.</li><li>Добавьте своё видео и хештег.</li></ol></details>
++          </article>
++        )}
++        {(release.youtubeSound || release.snippets.youtubeNew || release.snippets.youtube) && (
++          <article class="fan-card">
++            <h3><span class="snippet-icon snippet-youtube" aria-hidden="true">▶</span> YouTube Shorts</h3>
++            <div class="fan-sound-links">
++              {(release.youtubeSound || release.snippets.youtubeNew) && (
++                <a class="button" id="youtube-sound" href={release.youtubeSound || release.snippets.youtubeNew} target="_blank" rel="noopener noreferrer">{release.youtubeSound ? 'Открыть звук ↗' : 'Новый сниппет ↗'}</a>
++              )}
++              {release.snippets.youtube && (
++                <a class="button" data-snippet="youtube" href={release.snippets.youtube} target="_blank" rel="noopener noreferrer">Первый сниппет ↗</a>
++              )}
++            </div>
++            <p class="fan-note" id="youtube-note">Попробуйте функцию «Ремикс».</p>
++            <details class="fan-details" data-challenge-platform="youtube"><summary>Как снять ролик</summary><ol><li>Откройте Shorts в приложении YouTube.</li><li>Выберите «Ремикс» или значок звука, если доступно.</li><li>Добавьте своё видео и хештег.</li></ol></details>
++          </article>
++        )}
++        <article hidden class="fan-card">
++          <h3><span class="snippet-icon snippet-tiktok" aria-hidden="true">♫</span> TikTok</h3>
++          <a class="button" id="tiktok-sound" href={release.tiktokSound || release.snippets.tiktokNew || '#'} target="_blank" rel="noopener noreferrer">Открыть сниппет ↗</a>
++          <p class="fan-note" id="tiktok-note">Попробуйте использовать звук ролика.</p>
++          <details class="fan-details" data-challenge-platform="tiktok"><summary>Как снять ролик</summary><ol><li>Откройте ролик в TikTok.</li><li>Нажмите на значок звука и выберите «Использовать звук», если доступно.</li><li>Добавьте своё видео и хештег.</li></ol></details>
++        </article>
++      </div>
++      <div class="fan-curated" aria-labelledby="fan-curated-title">
++        <h3 id="fan-curated-title">Ролики наших клубничек 🍓</h3>
++        <div class="fan-curated-track" id="fan-curated-track" aria-busy="true">
++          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
++          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
++          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
++          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
++          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
++          <span class="fan-curated-clip" aria-hidden="true"><span style="aspect-ratio:9/16"></span><span class="fan-curated-caption"></span></span>
++        </div>
++        <p id="fan-curated-status" role="status" hidden></p>
++        <a class="button gold fan-curated-cta" href="#fan-sound-choice">Снять свой ролик ↑</a>
++      </div>
++      <details class="fan-details fan-ideas">
++        <summary>Что можно снять?</summary>
++        <div class="ideas"><span>🌿 Красивые виды природы</span><span>🐾 Домашние любимцы</span><span>❤️ Семейные моменты</span><span>💃 Танец</span><span>🏙 Любимый город</span><span>📷 История в фотографиях</span><span>✨ Ваши эмоции</span></div>
++        <p>Не нужен профессиональный монтаж. Главное — ваше настроение и фантазия!</p>
++      </details>
++      <p>Поделитесь ссылкой на ролик с нами — будем рады увидеть ваши работы.</p>
++      <div class="actions">
++        <a class="button" href="https://t.me/nikamoiseeva" target="_blank" rel="noopener noreferrer">Сообщество в Telegram</a>
++        <a class="button" href="https://vk.ru/nikamoiseevaa" target="_blank" rel="noopener noreferrer">Сообщество ВКонтакте</a>
++      </div>
++    </section>
++  )}
++
++  {release.presave && (
++    <section class="section presave" id="presave-section" data-only="upcoming">
++      <div class="eyebrow presave-reminder-eyebrow">СПАСИБО ЗА ПОДДЕРЖКУ</div>
++      <div class="presave-reminder-intro">
++        {coverUrl && <img id="presave-reminder-cover" src={coverUrl} width="72" height="72" alt="" loading="lazy">}
++        <div class="presave-copy"><h2>Встретим премьеру вместе!</h2></div>
++      </div>
++      <p class="presave-reminder-message">Пресейвы помогают моей песне стать заметнее на музыкальных площадках в первые дни после выхода. Спасибо каждому, кто сохраняет «{release.title}» заранее и поддерживает моё творчество! 🙏</p>
++      <div class="presave-action">
++        <a class="button gold" id="presave-link" href={release.presave} target="_blank" rel="noopener" data-analytics-ready="true">
++          <svg class="presave-bookmark" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/><path d="M12 7v6m-3-3h6"/></svg>
++          <span data-link-label>Сделать пресейв ↗</span>
++        </a>
++        <p class="fan-note" id="presave-note">Выберите любимую музыкальную площадку.</p>
++      </div>
++    </section>
++  )}
++
++  <Fragment slot="after-footer">
++    <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
++    <script is:inline src={`${base}/js/release-live.js?v=27`} defer></script>
++    {release.showFanClips && <script is:inline src={`${base}/js/release-featured.js?v=3`} defer></script>}
++    {release.showAchievements && <script is:inline src={`${base}/js/release-achievements.js?v=9`}></script>}
++    <script is:inline src={`${base}/js/release-motion.js?v=2`} defer></script>
++  </Fragment>
++</Layout>

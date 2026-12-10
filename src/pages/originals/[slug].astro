@@ -1,14 +1,15 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import {
-  getReleases,
+  getPageReleases,
+  resolveOgImageUrl,
   resolveReleaseAsset,
   toClientReleaseConfig,
   type ReleaseData,
 } from '../../lib/sanity-releases';
 
 export async function getStaticPaths() {
-  const releases = await getReleases();
+  const releases = await getPageReleases();
   return releases.map((release) => ({
     params: { slug: release.slug },
     props: { release },
@@ -53,8 +54,10 @@ const hasNewSnippet = Boolean(release.snippets.youtubeNew || release.snippets.vk
 const hasFirstSnippet = Boolean(release.snippets.youtube || release.snippets.vk || release.snippets.tiktok);
 const hasAnySnippet = hasNewSnippet || hasFirstSnippet;
 
-const canonicalUrl = new URL(`${base}/music/${release.slug}/`, siteOrigin).href;
-const absoluteCoverUrl = new URL(coverUrl, siteOrigin).href;
+const canonicalUrl = new URL(`${base}/originals/${release.slug}/`, siteOrigin).href;
+const absoluteCoverUrl = coverUrl
+  ? new URL(coverUrl, siteOrigin).href
+  : resolveOgImageUrl(ogImage, base, siteOrigin);
 const hashtagClean = release.hashtag.replace(/^#/, '');
 
 const jsonLd = {
@@ -92,7 +95,7 @@ const jsonLd = {
     <link rel="stylesheet" href={`${base}/css/release-live.css?v=5`}>
     <script is:inline define:vars={{ pageClientRelease }}>
       if (window.NikaSiteConfig && pageClientRelease) {
-        window.NikaSiteConfig.release = Object.assign({}, window.NikaSiteConfig.release, pageClientRelease);
+        window.NikaSiteConfig.release = Object.assign({}, window.NikaSiteConfig.release || {}, pageClientRelease);
       }
     </script>
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
@@ -121,7 +124,7 @@ const jsonLd = {
         <div class="achievement-demo-buttons">
           <button class="button gold" id="achievement-next" type="button">Следующая цель</button>
           <button class="button" id="achievement-reset" type="button">Сброс</button>
-          <a class="button" href={`${base}/music/${release.slug}/#fan-clips`}>Выйти из теста</a>
+          <a class="button" href={`${base}/originals/${release.slug}/#fan-clips`}>Выйти из теста</a>
         </div>
       </div>
       <div class="achievement-sparks" id="achievement-sparks" aria-hidden="true"></div>
@@ -131,8 +134,8 @@ const jsonLd = {
   <section class="release" aria-labelledby="release-title">
     <div class="release-art">
       <div class="cover">
-        <div class="release-disc" id="cover-placeholder" aria-hidden="true" hidden><span>♫</span></div>
-        <img id="cover" src={coverUrl} alt={`Обложка сингла ${release.title}`} width="1120" height="1120">
+        <div class="release-disc" id="cover-placeholder" aria-hidden="true" hidden={Boolean(coverUrl)}><span>♫</span></div>
+        {coverUrl && <img id="cover" src={coverUrl} alt={`Обложка сингла ${release.title}`} width="1120" height="1120">}
       </div>
     </div>
     <div class="release-intro">
@@ -377,7 +380,7 @@ const jsonLd = {
     <section class="section presave" id="presave-section" data-only="upcoming">
       <div class="eyebrow presave-reminder-eyebrow">СПАСИБО ЗА ПОДДЕРЖКУ</div>
       <div class="presave-reminder-intro">
-        <img id="presave-reminder-cover" src={coverUrl} width="72" height="72" alt="" loading="lazy">
+        {coverUrl && <img id="presave-reminder-cover" src={coverUrl} width="72" height="72" alt="" loading="lazy">}
         <div class="presave-copy"><h2>Встретим премьеру вместе!</h2></div>
       </div>
       <p class="presave-reminder-message">Пресейвы помогают моей песне стать заметнее на музыкальных площадках в первые дни после выхода. Спасибо каждому, кто сохраняет «{release.title}» заранее и поддерживает моё творчество! 🙏</p>
