@@ -217,20 +217,39 @@ function timestamp(value){
   return /T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed)?Date.parse(trimmed):NaN;
 }
 
+function getScheduleConfig(){
+  const lp=window.NikaSiteConfig?.livePanel||{};
+  const days=Array.isArray(lp.scheduleDays)&&lp.scheduleDays.length
+    ?lp.scheduleDays.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6)
+    :[2,6];
+  const hourMsk=Number.isInteger(lp.scheduleHourMsk)&&lp.scheduleHourMsk>=0&&lp.scheduleHourMsk<=23?lp.scheduleHourMsk:19;
+  const minuteMsk=Number.isInteger(lp.scheduleMinuteMsk)&&lp.scheduleMinuteMsk>=0&&lp.scheduleMinuteMsk<=59?lp.scheduleMinuteMsk:30;
+  return {days:days.length?days:[2,6],hourMsk,minuteMsk};
+}
+
+function lpText(key,fallback){
+  const v=window.NikaSiteConfig?.livePanel?.[key];
+  return typeof v==='string'&&v.trim()?v.trim():fallback;
+}
+
 function regularNext(now){
+  const {days,hourMsk,minuteMsk}=getScheduleConfig();
   const moscow=new Date(now+3*3600000);
   for(let i=0;i<=7;i++){
-    const day=new Date(Date.UTC(moscow.getUTCFullYear(),moscow.getUTCMonth(),moscow.getUTCDate()+i,16,30));
-    if([2,6].includes(day.getUTCDay())&&day.getTime()>now)return day.getTime();
+    const mskDay=new Date(Date.UTC(moscow.getUTCFullYear(),moscow.getUTCMonth(),moscow.getUTCDate()+i,hourMsk,minuteMsk));
+    const ts=mskDay.getTime()-3*3600000;
+    if(days.includes(mskDay.getUTCDay())&&ts>now)return ts;
   }
   return null;
 }
 
 function regularPrev(now){
+  const {days,hourMsk,minuteMsk}=getScheduleConfig();
   const moscow=new Date(now+3*3600000);
   for(let i=0;i>=-7;i--){
-    const t=Date.UTC(moscow.getUTCFullYear(),moscow.getUTCMonth(),moscow.getUTCDate()+i,16,30);
-    if([2,6].includes(new Date(t).getUTCDay())&&t<=now)return t;
+    const mskDay=new Date(Date.UTC(moscow.getUTCFullYear(),moscow.getUTCMonth(),moscow.getUTCDate()+i,hourMsk,minuteMsk));
+    const ts=mskDay.getTime()-3*3600000;
+    if(days.includes(mskDay.getUTCDay())&&ts<=now)return ts;
   }
   return null;
 }
@@ -599,7 +618,7 @@ function updateCta(mode){
   lastCtaMode=mode;
   if(mode==='order'){
     ctaEl.href=ORDER_URL;
-    ctaEl.textContent='♫ Заказать песню';
+    ctaEl.textContent=lpText('orderButtonLabel','♫ Заказать песню');
     ctaEl.classList.remove('is-comment-cta');
   }else{
     ctaEl.href=COMMENT_URL;
@@ -715,8 +734,8 @@ function render(){
   if(live){
     clearClock();
     hideAnnouncePreview();
-    setTitleText('Сейчас в эфире!');
-    const liveMsg=(typeof config.title==='string'&&config.title.trim())||'Присоединяйтесь к музыкальному вечеру!';
+    setTitleText(lpText('titleOnline','Сейчас в эфире!'));
+    const liveMsg=(typeof config.title==='string'&&config.title.trim())||lpText('onlineSubtitle','Присоединяйтесь к музыкальному вечеру!');
     if(lastDateKey!=='live:'+liveMsg){
       lastDateKey='live:'+liveMsg;
       dateEl.textContent=liveMsg;
@@ -744,10 +763,10 @@ function render(){
   if(!selectedStart){
     clearClock();
     hideAnnouncePreview();
-    setTitleText('До нашего эфира');
+    setTitleText(lpText('titleDefault','До нашего эфира'));
     const emptyMsg=(cancelled&&typeof config.telegramReminder==='string'&&config.telegramReminder.trim())
       ?config.telegramReminder.trim()
-      :'Следите за анонсами ближайшего эфира в Telegram.';
+      :lpText('cancelFallback','Следите за анонсами ближайшего эфира в Telegram.');
     if(lastDateKey!=='empty:'+emptyMsg){
       lastDateKey='empty:'+emptyMsg;
       dateEl.textContent=emptyMsg;
@@ -758,10 +777,10 @@ function render(){
 
   if(showAnnounced){
     showAnnouncePreview();
-    setTitleText(today?'Сегодня поём! Анонс эфира':'Анонс ближайшего эфира');
+    setTitleText(today?`${lpText('titleToday','Сегодня поём!')} Анонс эфира`:'Анонс ближайшего эфира');
   }else{
     hideAnnouncePreview();
-    setTitleText(today?'Сегодня поём!':'До нашего эфира');
+    setTitleText(today?lpText('titleToday','Сегодня поём!'):lpText('titleDefault','До нашего эфира'));
   }
 
   clockEl.hidden=false;
@@ -928,4 +947,9 @@ document.addEventListener('visibilitychange',()=>{
     if(!sseConnected&&Date.now()-lastRefreshAt>=5000)refresh();
   }
 });
+window.__nikaLivePanelRefresh=()=>{
+  lastCtaMode='';
+  lastDateKey='';
+  render();
+};
 })();

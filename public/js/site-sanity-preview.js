@@ -1055,6 +1055,60 @@
     updateSectionHead('moments', doc.momentsEyebrow, doc.momentsTitle, doc.momentsDescription, doc.momentsTotalLabel);
   }
 
+  function applySiteSettings(doc) {
+    // 1. Live panel schedule and texts
+    const timeMatch = String(doc.scheduleTimeMsk || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    const days = Array.isArray(doc.scheduleDays)
+      ? doc.scheduleDays.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
+      : [2, 6];
+
+    window.NikaSiteConfig = window.NikaSiteConfig || {};
+    window.NikaSiteConfig.livePanel = Object.assign({}, window.NikaSiteConfig.livePanel || {}, {
+      scheduleDays: days.length ? days : [2, 6],
+      scheduleHourMsk: timeMatch ? Number(timeMatch[1]) : 19,
+      scheduleMinuteMsk: timeMatch ? Number(timeMatch[2]) : 30,
+      scheduleLabel: typeof doc.scheduleLabel === 'string' ? doc.scheduleLabel.trim() : '',
+      titleDefault: typeof doc.liveTitleDefault === 'string' ? doc.liveTitleDefault.trim() : '',
+      titleToday: typeof doc.liveTitleToday === 'string' ? doc.liveTitleToday.trim() : '',
+      titleOnline: typeof doc.liveTitleOnline === 'string' ? doc.liveTitleOnline.trim() : '',
+      onlineSubtitle: typeof doc.liveOnlineSubtitle === 'string' ? doc.liveOnlineSubtitle.trim() : '',
+      orderButtonLabel: typeof doc.liveOrderButtonLabel === 'string' ? doc.liveOrderButtonLabel.trim() : '',
+      cancelFallback: typeof doc.liveCancelFallback === 'string' ? doc.liveCancelFallback.trim() : '',
+    });
+    window.__nikaLivePanelRefresh?.();
+
+    // 2. Schedule text in platforms hub before footer
+    const schedEl = document.querySelector('.site-platforms-hub .platform-schedule');
+    if (schedEl && typeof doc.scheduleLabel === 'string' && doc.scheduleLabel.trim()) {
+      schedEl.innerHTML = '';
+      const strong = document.createElement('strong');
+      strong.textContent = 'Расписание: ';
+      schedEl.append(strong, document.createTextNode(doc.scheduleLabel.trim()));
+    }
+
+    // 3. Global premiere switch
+    const main = document.querySelector('main');
+    if (main && typeof doc.showPremiereGlobally === 'boolean') {
+      for (const el of findDirectPremiereEls(main)) {
+        el.hidden = !doc.showPremiereGlobally;
+        el.style.display = doc.showPremiereGlobally ? '' : 'none';
+      }
+    }
+
+    // 4. Footer caption
+    const caption = document.querySelector('footer .footer-desktop-caption');
+    if (caption) {
+      const strong = caption.querySelector('strong');
+      const span = caption.querySelector('span');
+      if (strong && typeof doc.footerBrand === 'string' && doc.footerBrand.trim()) {
+        strong.textContent = doc.footerBrand.trim();
+      }
+      if (span && typeof doc.footerTagline === 'string') {
+        span.textContent = doc.footerTagline.trim();
+      }
+    }
+  }
+
   function applyDocument(schemaType, doc) {
     if (!doc || typeof doc !== 'object') return;
     if (typeof doc.seoTitle === 'string' && doc.seoTitle.trim()) {
@@ -1066,6 +1120,7 @@
     else if (schemaType === 'songsPage') applySongsPage(doc);
     else if (schemaType === 'newsPage') applyNewsPage(doc);
     else if (schemaType === 'videosPage') applyVideosPage(doc);
+    else if (schemaType === 'siteSettings') applySiteSettings(doc);
   }
 
   window.addEventListener('message', (event) => {

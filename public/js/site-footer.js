@@ -9,10 +9,22 @@
     'social': 'Соцсети'
   };
 
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const scheduleLabel = typeof config.livePanel?.scheduleLabel === 'string' && config.livePanel.scheduleLabel.trim()
+    ? config.livePanel.scheduleLabel.trim()
+    : 'вт и сб в 19:30 (МСК)';
+  const footerBrand = typeof config.footerBrand === 'string' && config.footerBrand.trim()
+    ? config.footerBrand.trim()
+    : 'Ника Моисеева';
+  const footerTagline = typeof config.footerTagline === 'string'
+    ? config.footerTagline.trim()
+    : 'С любовью к музыке';
+
   const renderRow = section => {
+    if (!Array.isArray(section.links) || !section.links.length) return '';
     const title = titleOverrides[section.id] || section.title;
     const schedule = section.id === 'stream-platforms'
-      ? '<p class="platform-schedule"><strong>Расписание:</strong> вт и сб в 19:30 (МСК)</p>'
+      ? `<p class="platform-schedule"><strong>Расписание:</strong> ${esc(scheduleLabel)}</p>`
       : '';
     return `<div class="platform-row" id="${section.id}"><div class="platform-row-head"><h2>${title}</h2>${schedule}</div><div class="platform-grid">${section.links.map(link => `<a class="platform-link" href="${link.href}" ${link.attrs}>${link.html}</a>`).join('')}</div></div>`;
   };
@@ -25,7 +37,7 @@ if (!script.previousElementSibling?.matches('footer.wrap')) {
   script.insertAdjacentHTML('beforebegin', `
     <footer class="wrap">
       <div class="footer-info">
-        <span class="footer-desktop-caption"><strong>Ника Моисеева</strong><span>С любовью к музыке</span></span>
+        <span class="footer-desktop-caption"><strong>${esc(footerBrand)}</strong><span>${esc(footerTagline)}</span></span>
         <div class="footer-actions">
           <button type="button" class="footer-share-btn" id="footer-feedback-btn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M9 10h7m-7 4h4"/></svg><span>Обратная связь</span></button>
           <button type="button" class="footer-share-btn" id="footer-share-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/></svg><span>Поделиться</span></button>

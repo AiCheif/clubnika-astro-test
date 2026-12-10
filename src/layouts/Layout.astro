@@ -1,5 +1,6 @@
 ---
 import { getCatalogOriginals, getFeaturedRelease, resolveOgImageUrl, toClientOriginalItem, toClientReleaseConfig } from '../lib/sanity-releases';
+import { getSiteSettings } from '../lib/sanity-site-settings';
 import { buildSongDesignCss } from '../lib/song-design';
 import type { PageBlocksConfig } from '../lib/page-blocks';
 
@@ -42,15 +43,19 @@ const {
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const featuredRelease = await getFeaturedRelease();
+const [featuredRelease, rawCatalogOriginals, siteSettings] = await Promise.all([
+  getFeaturedRelease(),
+  getCatalogOriginals(),
+  getSiteSettings(),
+]);
 const featuredReleaseUrl = featuredRelease ? `${base}/originals/${featuredRelease.slug}/` : `${base}/originals/`;
 const featuredClientRelease = featuredRelease ? toClientReleaseConfig(featuredRelease, base) : null;
 const featuredBannerCss = featuredRelease ? buildSongDesignCss(featuredRelease.slug, featuredRelease.songDesign, base, 'banner') : '';
-const catalogOriginals = (await getCatalogOriginals()).map((item) => toClientOriginalItem(item, base));
+const catalogOriginals = rawCatalogOriginals.map((item) => toClientOriginalItem(item, base));
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
 const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
 
-const shouldShowPremiere = Boolean(blocks?.showPremiere);
+const shouldShowPremiere = Boolean(blocks?.showPremiere) && siteSettings.showPremiereGlobally;
 const shouldShowLiveCountdown = Boolean(blocks?.showLiveCountdown);
 const shouldShowLiveOrder = liveShowOrder ?? page !== 'songs';
 const shouldHidePlatforms = blocks ? !blocks.showPlatformLinks : hidePlatforms;
@@ -109,8 +114,19 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   {shouldShowLiveCountdown && <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>}
 
   <script is:inline src={`${base}/js/site-config.js?v=17`}></script>
-  <script is:inline define:vars={{ featuredClientRelease, catalogOriginals }}>
+  <script is:inline define:vars={{ featuredClientRelease, catalogOriginals, siteSettings }}>
     if (window.NikaSiteConfig) {
+      if (siteSettings) {
+        window.NikaSiteConfig.livePanel = siteSettings.livePanel;
+        window.NikaSiteConfig.footerBrand = siteSettings.footerBrand;
+        window.NikaSiteConfig.footerTagline = siteSettings.footerTagline;
+        if (Array.isArray(siteSettings.platforms) && siteSettings.platforms.length > 0) {
+          window.NikaSiteConfig.platforms = siteSettings.platforms;
+        }
+        if (siteSettings.liveDefaults && Object.keys(siteSettings.liveDefaults).length > 0) {
+          window.NikaSiteConfig.liveDefaults = siteSettings.liveDefaults;
+        }
+      }
       window.NikaSiteConfig.featuredRelease = featuredClientRelease;
       window.NikaSiteConfig.release = featuredClientRelease;
       if (Array.isArray(catalogOriginals) && catalogOriginals.length > 0) {
@@ -175,7 +191,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <main class={mainClass} data-state={mainState} data-song-slug={mainSongSlug}>
     {shouldShowPremiere && <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>}
     {shouldShowLiveCountdown && (
-      <script is:inline src={`${base}/js/site-live-panel.js?v=14`} data-show-order={shouldShowLiveOrder ? '' : undefined}></script>
+      <script is:inline src={`${base}/js/site-live-panel.js?v=15`} data-show-order={shouldShowLiveOrder ? '' : undefined}></script>
     )}
     <slot />
   </main>
@@ -185,7 +201,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <!-- Статический футер сразу в HTML -->
   <footer class="wrap">
     <div class="footer-info">
-      <span class="footer-desktop-caption"><strong>Ника Моисеева</strong><span>С любовью к музыке</span></span>
+      <span class="footer-desktop-caption"><strong>{siteSettings.footerBrand}</strong><span>{siteSettings.footerTagline}</span></span>
       <div class="footer-actions">
         <button type="button" class="footer-share-btn" id="footer-feedback-btn" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M9 10h7m-7 4h4"/></svg><span>Обратная связь</span></button>
         <button type="button" class="footer-share-btn" id="footer-share-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/></svg><span>Поделиться</span></button>
@@ -194,7 +210,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   </footer>
   <script
     is:inline
-    src={`${base}/js/site-footer.js?v=7`}
+    src={`${base}/js/site-footer.js?v=8`}
     data-hide-platforms={shouldHidePlatforms ? '' : undefined}
     data-hide-comment={shouldHideComment ? '' : undefined}
   ></script>
