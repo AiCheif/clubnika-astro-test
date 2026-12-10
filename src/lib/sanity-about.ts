@@ -75,7 +75,7 @@ const PROJECT_ID = import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'xee3vn34';
 const DATASET = import.meta.env.PUBLIC_SANITY_DATASET || 'production';
 const API_VERSION = '2024-01-01';
 
-const QUERY = `*[_type == "aboutPage"] | order(_id == "aboutPage" desc, _updatedAt desc)[0] {
+const QUERY = `*[_type == "aboutPage"] | order(_updatedAt desc)[0] {
   heroEyebrow,
   heroTitle,
   heroParagraphs,
@@ -206,6 +206,8 @@ export async function getAboutPage(base: string): Promise<AboutPageData> {
     if (res.ok) {
       const json = (await res.json()) as { result?: RawAboutDoc | null };
       doc = json.result ?? null;
+    } else {
+      console.error('Sanity aboutPage HTTP error:', res.status, await res.text());
     }
   } catch (err) {
     console.error('Sanity aboutPage fetch error:', err);
