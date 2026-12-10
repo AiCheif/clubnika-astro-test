@@ -86,6 +86,10 @@ const jsonLd = {
   bodyClass=""
   mainClass="wrap release-page"
   mainState={isReleasedAtBuild ? 'out' : 'upcoming'}
+  data-song-palette={release.songPalette || 'theme'}
+  data-song-decor={release.songDecor || 'none'}
+  data-song-motion={release.songMotion || 'calm'}
+  style={release.songAccentColor ? `--song-accent: ${release.songAccentColor};` : undefined}
   hidePlatforms={true}
 >
   <Fragment slot="head">

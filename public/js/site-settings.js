@@ -9,6 +9,14 @@
  }catch{}
  document.documentElement.dataset.theme=theme;
  document.addEventListener('DOMContentLoaded',()=>{
+   const rel=window.NikaSiteConfig?.release;
+   const banner=document.querySelector('.premiere-banner.home-premiere');
+   if(rel&&banner){
+     if(rel.songPalette)banner.dataset.songPalette=rel.songPalette;
+     if(rel.songDecor)banner.dataset.songDecor=rel.songDecor;
+     if(rel.songMotion)banner.dataset.songMotion=rel.songMotion;
+     if(rel.songAccentColor)banner.style.setProperty('--song-accent',rel.songAccentColor);
+   }
    if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
      const observer=new IntersectionObserver(entries=>{
        for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('site-entered');observer.unobserve(entry.target);}

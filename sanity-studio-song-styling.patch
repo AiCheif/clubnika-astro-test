@@ -1,0 +1,78 @@
+diff --git a/schemaTypes/release.ts b/schemaTypes/release.ts
+--- a/schemaTypes/release.ts
++++ b/schemaTypes/release.ts
+@@ -24,6 +24,7 @@
+     { name: 'links', title: 'Площадки и пресейв' },
+     { name: 'media', title: 'Сниппеты и история' },
+     { name: 'promo', title: 'Челлендж и тексты' },
++    { name: 'style', title: 'Оформление песни' },
+   ],
+   fields: [
+     // --- Основное ---
+@@ -324,6 +325,66 @@
+       initialValue: true,
+     }),
+   ],
++
++    // --- Оформление песни ---
++    defineField({
++      name: 'songPalette',
++      title: 'Палитра обложки / акцента песни',
++      type: 'string',
++      group: 'style',
++      initialValue: 'theme',
++      options: {
++        list: [
++          { title: 'В цветах текущей темы сайта', value: 'theme' },
++          { title: 'Алый атлас и золото (как у «Окаянной»)', value: 'scarlet-atlas' },
++          { title: 'Изумрудно-бирюзовый', value: 'emerald' },
++          { title: 'Сапфирово-лазурный', value: 'sapphire' },
++          { title: 'Янтарно-медовый', value: 'amber' },
++          { title: 'Сиренево-ягодный', value: 'berry' },
++          { title: 'Свой цвет (ниже)', value: 'custom' },
++        ],
++      },
++      description: 'Подбирается под характер и обложку песни. На светлой теме «Зимняя сказка» насыщенные тёмные оттенки обложки автоматически смягчаются.',
++    }),
++    defineField({
++      name: 'songAccentColor',
++      title: 'Свой акцентный цвет (HEX, необязательно)',
++      type: 'string',
++      group: 'style',
++      description: 'Например: #e11d48 или #3b82f6. Работает, если выбрано «Свой цвет» или нужно подсветить акцент песни.',
++    }),
++    defineField({
++      name: 'songDecor',
++      title: 'Декор шапки и баннера песни',
++      type: 'string',
++      group: 'style',
++      initialValue: 'none',
++      options: {
++        list: [
++          { title: 'Без декора', value: 'none' },
++          { title: 'Атласная лента', value: 'ribbon' },
++          { title: 'Музыкальная нота (♫)', value: 'notes' },
++          { title: 'Лента и нота', value: 'ribbon-notes' },
++        ],
++      },
++      description: 'Привязывается к самой песне: отображается в шапке /originals/slug/ и в промо-баннере, когда песня выбрана текущей премьерой.',
++    }),
++    defineField({
++      name: 'songMotion',
++      title: 'Анимация шапки и баннера песни',
++      type: 'string',
++      group: 'style',
++      initialValue: 'calm',
++      options: {
++        list: [
++          { title: 'Спокойная (без движения фона)', value: 'calm' },
++          { title: 'Мягкое дыхание и свечение', value: 'breathe' },
++          { title: 'Плавный дрейф декора', value: 'drift' },
++        ],
++      },
++      description: 'Позволяет задать разную анимацию для конкретной песни или выключить её совсем. Всегда уважает настройки анимаций сайта и reduced motion.',
++    }),
++
+   orderings: [
+     {
+       title: 'Сначала премьера, затем по дате',
