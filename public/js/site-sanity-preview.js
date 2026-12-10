@@ -628,6 +628,197 @@
     }
   }
 
+  function applySongsPage(doc) {
+    applyBlocks(doc.blocks, { showPremiere: true, showLiveCountdown: true, showPlatformLinks: false });
+
+    const headBox = document.querySelector('#catalog .sectionhead > div');
+    if (headBox) {
+      const h2 = headBox.querySelector('h2');
+      if (h2 && typeof doc.catalogTitle === 'string' && doc.catalogTitle.trim()) {
+        h2.textContent = doc.catalogTitle.trim();
+      }
+      let intro = headBox.querySelector('.catalog-intro');
+      const introText = typeof doc.catalogIntro === 'string' ? doc.catalogIntro.trim() : '';
+      if (introText) {
+        if (!intro) {
+          intro = document.createElement('p');
+          intro.className = 'catalog-intro';
+          headBox.append(intro);
+        }
+        intro.textContent = introText;
+        intro.hidden = false;
+      } else if (intro) {
+        intro.hidden = true;
+      }
+    }
+
+    const tiers = Array.isArray(doc.priceTiers)
+      ? doc.priceTiers.filter((t) => t && t.amount && String(t.amount).trim() && (t.title || t.description))
+      : [];
+
+    const pricesDetails = document.querySelector('details.order-prices');
+    if (pricesDetails) {
+      const showPrices = doc.showPrices !== false;
+      pricesDetails.hidden = !showPrices;
+      pricesDetails.style.display = showPrices ? '' : 'none';
+      if (showPrices) {
+        const summary = pricesDetails.querySelector('.order-prices-summary');
+        if (summary && typeof doc.pricesSummary === 'string' && doc.pricesSummary.trim()) {
+          summary.textContent = doc.pricesSummary.trim();
+        }
+        const grid = pricesDetails.querySelector('.price-grid');
+        if (grid && tiers.length > 0) {
+          const frag = document.createDocumentFragment();
+          for (const tier of tiers) {
+            const card = document.createElement('article');
+            card.className = tier.isPriority ? 'price-card priority' : 'price-card';
+            card.setAttribute('data-spotlight', '');
+            const strong = document.createElement('strong');
+            strong.textContent = String(tier.amount).trim();
+            card.append(strong);
+            if (tier.title && String(tier.title).trim()) {
+              const b = document.createElement('b');
+              b.textContent = String(tier.title).trim();
+              card.append(b);
+            }
+            if (tier.description && String(tier.description).trim()) {
+              const small = document.createElement('small');
+              small.textContent = String(tier.description).trim();
+              card.append(small);
+            }
+            frag.append(card);
+          }
+          grid.replaceChildren(frag);
+        }
+
+        const signBox = pricesDetails.querySelector('.sign-explainer');
+        if (signBox) {
+          const sTitle = typeof doc.signExplainerTitle === 'string' ? doc.signExplainerTitle.trim() : '';
+          const sText = typeof doc.signExplainerText === 'string' ? doc.signExplainerText.trim() : '';
+          const sBtn = typeof doc.signButtonLabel === 'string' ? doc.signButtonLabel.trim() : '';
+          const sHref = typeof doc.signButtonHref === 'string' ? doc.signButtonHref.trim() : '';
+          const showSign = Boolean(sTitle || sText || (sBtn && sHref));
+          signBox.hidden = !showSign;
+          signBox.style.display = showSign ? '' : 'none';
+          if (showSign) {
+            let p = signBox.querySelector('p');
+            if (sTitle || sText) {
+              if (!p) {
+                p = document.createElement('p');
+                signBox.prepend(p);
+              }
+              p.replaceChildren();
+              if (sTitle) {
+                const st = document.createElement('strong');
+                st.textContent = sTitle;
+                p.append(st);
+                if (sText) p.append(document.createTextNode(' '));
+              }
+              if (sText) p.append(document.createTextNode(sText));
+              p.hidden = false;
+            } else if (p) {
+              p.hidden = true;
+            }
+            let a = signBox.querySelector('a');
+            if (sBtn && sHref) {
+              if (!a) {
+                a = document.createElement('a');
+                a.className = 'outline';
+                signBox.append(a);
+              }
+              const resolved = resolveHref(sHref);
+              a.textContent = sBtn;
+              a.href = resolved.href;
+              a.hidden = false;
+            } else if (a) {
+              a.hidden = true;
+            }
+          }
+        }
+
+        const noteEl = pricesDetails.querySelector('.order-note');
+        if (noteEl && typeof doc.orderNote === 'string') {
+          const noteText = doc.orderNote.trim();
+          noteEl.textContent = noteText;
+          noteEl.hidden = !noteText;
+        }
+      }
+    }
+
+    const dlg = document.getElementById('order');
+    if (dlg) {
+      const eb = dlg.querySelector('.eyebrow');
+      if (eb && typeof doc.modalEyebrow === 'string') {
+        const ebText = doc.modalEyebrow.trim();
+        eb.textContent = ebText;
+        eb.hidden = !ebText;
+      }
+      const help = dlg.querySelector('p.help');
+      if (help && typeof doc.modalHelp === 'string') {
+        const helpText = doc.modalHelp.trim();
+        help.textContent = helpText;
+        help.hidden = !helpText;
+      }
+
+      if (Array.isArray(doc.donateServices)) {
+        const activeServices = doc.donateServices.filter(
+          (s) => s && s.enabled !== false && s.label && String(s.label).trim() && s.url && String(s.url).trim()
+        );
+        dlg.querySelectorAll('a.pay').forEach((a) => a.remove());
+        const modalPrices = dlg.querySelector('.modal-prices') || document.getElementById('notice');
+        const frag = document.createDocumentFragment();
+        for (const service of activeServices) {
+          const a = document.createElement('a');
+          const styleCls =
+            service.styleClass === 'da' || service.styleClass === 'dp' || service.styleClass === 'ds'
+              ? `pay ${service.styleClass}`
+              : 'pay';
+          a.className = styleCls;
+          a.href = String(service.url).trim();
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.append(document.createTextNode(`${String(service.label).trim()} `));
+          const span = document.createElement('span');
+          span.textContent = (typeof service.actionLabel === 'string' && service.actionLabel.trim()) || 'Оплатить';
+          a.append(span);
+          frag.append(a);
+        }
+        if (modalPrices) dlg.insertBefore(frag, modalPrices);
+        else dlg.append(frag);
+      }
+
+      const modalPricesSec = dlg.querySelector('.modal-prices');
+      if (modalPricesSec) {
+        modalPricesSec.hidden = tiers.length === 0;
+        const mTitle = modalPricesSec.querySelector('h3');
+        if (mTitle && typeof doc.modalPricesTitle === 'string' && doc.modalPricesTitle.trim()) {
+          mTitle.textContent = doc.modalPricesTitle.trim();
+        }
+        const dl = modalPricesSec.querySelector('dl');
+        if (dl && tiers.length > 0) {
+          const frag = document.createDocumentFragment();
+          for (const tier of tiers) {
+            const dt = document.createElement('dt');
+            dt.textContent = String(tier.amount).trim();
+            const dd = document.createElement('dd');
+            dd.textContent = String(tier.modalDescription || tier.description || tier.title || '').trim();
+            frag.append(dt, dd);
+          }
+          dl.replaceChildren(frag);
+        }
+        const mNote = modalPricesSec.querySelector('.order-note');
+        if (mNote) {
+          const mNoteText =
+            (typeof doc.modalOrderNote === 'string' && doc.modalOrderNote.trim()) ||
+            (typeof doc.orderNote === 'string' && doc.orderNote.trim()) ||
+            '';
+          mNote.textContent = mNoteText;
+          mNote.hidden = !mNoteText;
+        }
+      }
+    }
+  }
+
   function applyDocument(schemaType, doc) {
     if (!doc || typeof doc !== 'object') return;
     if (typeof doc.seoTitle === 'string' && doc.seoTitle.trim()) {
@@ -636,6 +827,7 @@
     if (schemaType === 'aboutPage') applyAboutPage(doc);
     else if (schemaType === 'homePage') applyHomePage(doc);
     else if (schemaType === 'originalsPage') applyOriginalsPage(doc);
+    else if (schemaType === 'songsPage') applySongsPage(doc);
   }
 
   window.addEventListener('message', (event) => {

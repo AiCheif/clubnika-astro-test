@@ -1,25 +1,27 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getRepertoire } from '../lib/repertoire';
+import { getSongsPage } from '../lib/sanity-songs-page';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const repertoire = await getRepertoire();
+const [repertoire, songsPage] = await Promise.all([
+  getRepertoire(),
+  getSongsPage(base),
+]);
 const catalogJson = JSON.stringify(repertoire).replace(/</g, '\\u003c');
 ---
 <Layout
-  title="Репертуар и заказ песен — Ника Моисеева"
-  description="Репертуар Ники Моисеевой. Найдите любимую композицию в каталоге и закажите её на музыкальном эфире."
-  ogTitle="Репертуар и заказ песен — Ника Моисеева"
-  ogDescription="Репертуар Ники Моисеевой. Найдите любимую композицию в каталоге и закажите её на музыкальном эфире."
-  ogImage="/img/og/songs.jpg"
+  title={songsPage.seo.title}
+  description={songsPage.seo.description}
+  ogTitle={songsPage.seo.ogTitle}
+  ogDescription={songsPage.seo.ogDescription}
+  ogImage={songsPage.seo.ogImage}
   page="songs"
   bodyClass=""
-  hidePlatforms={true}
+  blocks={songsPage.blocks}
 >
   <Fragment slot="head">
     <link rel="stylesheet" href={`${base}/css/songs.css?v=4`}>
-    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
-    <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>
     <style is:inline>
       html.anim-ready:not([data-anim="off"]) #songs .song {
         transition: background-color 180ms ease, transform 180ms cubic-bezier(.22, 1, .36, 1);
@@ -46,14 +48,11 @@ const catalogJson = JSON.stringify(repertoire).replace(/</g, '\\u003c');
     </style>
   </Fragment>
 
-  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
-  <script is:inline src={`${base}/js/site-live-panel.js?v=14`}></script>
-
   <section id="catalog" class="catalog">
     <div class="sectionhead">
       <div>
-        <h2>Найдите свою песню</h2>
-        <p class="catalog-intro">Выберите любимую композицию из репертуара и закажите её на эфире.</p>
+        <h2>{songsPage.catalogTitle}</h2>
+        {songsPage.catalogIntro && <p class="catalog-intro">{songsPage.catalogIntro}</p>}
       </div>
       <button type="button" id="random-mobile" class="outline random-mobile-btn">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -152,13 +151,52 @@ const catalogJson = JSON.stringify(repertoire).replace(/</g, '\\u003c');
     <div class="pages" id="pages"></div>
   </section>
 
-  <details class="order-prices" data-reveal><summary class="order-prices-summary">Условия заказа песен</summary><div class="order-prices-body"><div class="price-grid"><article class="price-card" data-spotlight><strong>от 250 ₽</strong><b>🎵 Заказ песни</b><small>В порядке очереди</small></article><article class="price-card" data-spotlight><strong>от 700 ₽</strong><b>💌 Песня с сигной</b><small>В порядке очереди + персональная сигна</small></article><article class="price-card priority" data-spotlight><strong>от 1 000 ₽</strong><b>⭐ Песня вне очереди</b><small>Приоритет + персональная сигна</small></article></div><div class="sign-explainer"><p><strong>Что такое сигна?</strong> Это персональная фотография или короткое видео-приветствие от Ники специально для вас.</p><a class="outline" href={`${base}/signs/`}>🍓 Посмотреть примеры</a></div><p class="order-note">Если не успею исполнить вашу песню в текущем эфире, заказ может быть перенесён на следующую трансляцию. Особенно это касается песен в порядке очереди. Спасибо за понимание! 🍓</p></div></details>
+  {songsPage.showPrices && (
+    <details class="order-prices" data-reveal>
+      <summary class="order-prices-summary">{songsPage.pricesSummary}</summary>
+      <div class="order-prices-body">
+        {songsPage.priceTiers.length > 0 && (
+          <div class="price-grid">
+            {songsPage.priceTiers.map((tier) => (
+              <article class={`price-card${tier.isPriority ? ' priority' : ''}`} data-spotlight>
+                <strong>{tier.amount}</strong>
+                {tier.title && <b>{tier.title}</b>}
+                {tier.description && <small>{tier.description}</small>}
+              </article>
+            ))}
+          </div>
+        )}
+        {(songsPage.signExplainerTitle || songsPage.signExplainerText || songsPage.signButtonLabel) && (
+          <div class="sign-explainer">
+            {(songsPage.signExplainerTitle || songsPage.signExplainerText) && (
+              <p>
+                {songsPage.signExplainerTitle && <strong>{songsPage.signExplainerTitle}</strong>}
+                {songsPage.signExplainerTitle && songsPage.signExplainerText ? ' ' : ''}
+                {songsPage.signExplainerText}
+              </p>
+            )}
+            {songsPage.signButtonLabel && songsPage.signButtonHref && (
+              <a
+                class="outline"
+                href={songsPage.signButtonHref}
+                target={songsPage.signButtonExternal ? '_blank' : undefined}
+                rel={songsPage.signButtonExternal ? 'noopener noreferrer' : undefined}
+              >
+                {songsPage.signButtonLabel}
+              </a>
+            )}
+          </div>
+        )}
+        {songsPage.orderNote && <p class="order-note">{songsPage.orderNote}</p>}
+      </div>
+    </details>
+  )}
 
   <Fragment slot="after-footer">
     <dialog id="order">
       <button type="button" id="close" class="close" aria-label="Закрыть">×</button>
       <div class="modalicon">♫</div>
-      <div class="eyebrow">ВАШ МУЗЫКАЛЬНЫЙ ЗАКАЗ</div>
+      {songsPage.modalEyebrow && <div class="eyebrow">{songsPage.modalEyebrow}</div>}
       <div class="random-choice-heading">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
           <g transform="rotate(-15 10 12)"><rect x="2" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="6" cy="8" r="1.35"/><circle cx="14" cy="8" r="1.35"/><circle cx="10" cy="12" r="1.35"/><circle cx="6" cy="16" r="1.35"/><circle cx="14" cy="16" r="1.35"/></g></g>
@@ -173,19 +211,31 @@ const catalogJson = JSON.stringify(repertoire).replace(/</g, '\\u003c');
         <label for="message">Сообщение к донату</label>
         <div><input id="message" readonly><button type="button" id="copy" class="outline">Копировать</button></div>
       </div>
-      <p class="help">Скопируйте сообщение и вставьте его в форму доната. Сумму выберите на странице сервиса.</p>
-      <a class="pay da" href="https://www.donationalerts.com/r/nikaclub" target="_blank" rel="noopener">DonationAlerts <span>Оплатить</span></a>
-      <a class="pay dp" href="https://new.donatepay.ru/@nikamoiseeva" target="_blank" rel="noopener">DonatePay <span>Оплатить</span></a>
-      <a class="pay ds" href="https://destream.net/live/nikaclub/donate" target="_blank" rel="noopener">Destream <span>Оплатить</span></a>
-      <section class="modal-prices" aria-labelledby="modal-prices-title">
-        <h3 id="modal-prices-title">Условия заказа</h3>
-        <dl>
-          <dt>от 250 ₽</dt><dd>Песня в порядке очереди</dd>
-          <dt>от 700 ₽</dt><dd>Песня в очереди + персональная сигна</dd>
-          <dt>от 1 000 ₽</dt><dd>Песня вне очереди + персональная сигна</dd>
-        </dl>
-        <p class="order-note">Если песня не прозвучит в текущем эфире, заказ может быть перенесён на следующую трансляцию (особенно при обычной очереди).</p>
-      </section>
+      {songsPage.modalHelp && <p class="help">{songsPage.modalHelp}</p>}
+      {songsPage.donateServices.map((service) => (
+        <a
+          class={service.styleClass === 'custom' ? 'pay' : `pay ${service.styleClass}`}
+          href={service.url}
+          target="_blank"
+          rel="noopener"
+        >
+          {service.label} <span>{service.actionLabel}</span>
+        </a>
+      ))}
+      {songsPage.priceTiers.length > 0 && (
+        <section class="modal-prices" aria-labelledby="modal-prices-title">
+          <h3 id="modal-prices-title">{songsPage.modalPricesTitle}</h3>
+          <dl>
+            {songsPage.priceTiers.map((tier) => (
+              <>
+                <dt>{tier.amount}</dt>
+                <dd>{tier.modalDescription}</dd>
+              </>
+            ))}
+          </dl>
+          {songsPage.modalOrderNote && <p class="order-note">{songsPage.modalOrderNote}</p>}
+        </section>
+      )}
       <div id="notice" aria-live="polite"></div>
     </dialog>
 
