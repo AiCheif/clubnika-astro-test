@@ -41,14 +41,14 @@
      a.classList.add('original-premiere-chip');
      a.textContent='✦ '+song.title;
      a.href=resolveAsset(config.release?.pageUrl||song.pageUrl||'release/');
+   }else if(song.hasDetailPage&&song.pageUrl){
+     a.href=resolveAsset(song.pageUrl);
    }else if(song.listenUrl){
      a.href=song.listenUrl;
      a.target='_blank';
      a.rel='noopener noreferrer';
    }else if(song.slug==='pismetso'||song.title==='Письмецо'){
      a.href=siteUrl('originals/#pismetso');
-   }else if(song.hasDetailPage&&song.pageUrl){
-     a.href=resolveAsset(song.pageUrl);
    }else{
      a.href=siteUrl(song.slug?'originals/#'+encodeURIComponent(song.slug):'originals/');
    }
