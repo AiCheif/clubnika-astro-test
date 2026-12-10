@@ -1,23 +1,25 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { getOriginalsPage } from '../../lib/sanity-originals-page';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const originalsPage = await getOriginalsPage(base);
 ---
 <Layout
-  title="Авторские песни — Ника Моисеева"
-  description="Авторские песни Ники Моисеевой. Смотрите музыкальные сниппеты, слушайте песни и заказывайте любимые композиции на эфире."
-  ogTitle="Авторские песни — Ника Моисеева"
-  ogDescription="Мои собственные композиции и музыкальные видео."
-  ogImage="/img/og/originals.jpg"
+  title={originalsPage.seo.title}
+  description={originalsPage.seo.description}
+  ogTitle={originalsPage.seo.ogTitle}
+  ogDescription={originalsPage.seo.ogDescription}
+  ogImage={originalsPage.seo.ogImage}
   page="originals"
   bodyClass=""
   mainClass="wrap originals-page"
+  blocks={originalsPage.blocks}
 >
   <Fragment slot="head">
     <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
     <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
     <link rel="stylesheet" href={`${base}/css/originals.css`}>
-    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
     <style is:inline>
       .original-card:target{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
       .original-card{scroll-margin-block:20px}
@@ -32,24 +34,34 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </style>
   </Fragment>
 
-  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
   <section class="originals-hero">
-    <div class="eyebrow">МОЁ ТВОРЧЕСТВО</div>
-    <h1>Авторские песни</h1>
-    <p>В каждой песне — частичка моей души. Здесь собраны мои собственные композиции, музыкальные видео и любимые песни, которые мы поём вместе на эфирах.</p>
-    <div class="originals-quick"><a class="original-button" href={`${base}/videos/?type=original`}>Сниппеты моих песен</a></div>
+    {originalsPage.heroEyebrow && <div class="eyebrow">{originalsPage.heroEyebrow}</div>}
+    <h1>{originalsPage.heroTitle}</h1>
+    {originalsPage.heroDescription && <p>{originalsPage.heroDescription}</p>}
+    {originalsPage.quickActionLabel && originalsPage.quickActionHref && (
+      <div class="originals-quick">
+        <a
+          class="original-button"
+          href={originalsPage.quickActionHref}
+          target={originalsPage.quickActionExternal ? '_blank' : undefined}
+          rel={originalsPage.quickActionExternal ? 'noopener noreferrer' : undefined}
+        >
+          {originalsPage.quickActionLabel}
+        </a>
+      </div>
+    )}
   </section>
   <section class="original-list">
-    <h2>Мои песни</h2>
+    <h2>{originalsPage.listTitle}</h2>
     <div class="original-platform-controls">
-      <span class="platform-switch-label">Смотреть на:</span>
-      <div class="platform-switch" role="group" aria-label="Смотреть на">
+      <span class="platform-switch-label">{originalsPage.platformLabel}</span>
+      <div class="platform-switch" role="group" aria-label={originalsPage.platformLabel}>
         <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
         <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
       </div>
     </div>
     <p id="original-platform-status" role="status" hidden></p>
-    <div id="original-grid" class="original-grid" aria-label="Авторские песни"></div>
+    <div id="original-grid" class="original-grid" aria-label={originalsPage.heroTitle}></div>
   </section>
 
   <Fragment slot="after-footer">
