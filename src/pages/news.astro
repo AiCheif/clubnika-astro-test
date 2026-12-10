@@ -1,57 +1,108 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getNewsPage, getSanityNewsPosts } from '../lib/sanity-news-page';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const [newsPage, sanityPosts] = await Promise.all([
+  getNewsPage(),
+  getSanityNewsPosts(),
+]);
+const sanityNewsJson = JSON.stringify(sanityPosts).replace(/</g, '\\u003c');
+const feedConfigJson = JSON.stringify(newsPage.feedConfig).replace(/</g, '\\u003c');
 ---
 <Layout
-  title="Новости — Ника Моисеева"
-  description="Новости, анонсы эфиров и записи с YouTube-канала Ники Моисеевой."
-  ogTitle="Новости и анонсы — Ника Моисеева"
-  ogDescription="Свежие новости, анонсы прямых эфиров, релизы и записи с YouTube-канала Ники Моисеевой."
-  ogImage="/img/og/news.jpg"
+  title={newsPage.seo.title}
+  description={newsPage.seo.description}
+  ogTitle={newsPage.seo.ogTitle}
+  ogDescription={newsPage.seo.ogDescription}
+  ogImage={newsPage.seo.ogImage}
   page="news"
   bodyClass="site-unified-panels news-page"
+  blocks={newsPage.blocks}
 >
   <Fragment slot="head">
     <link rel="stylesheet" href={`${base}/css/news.css?v=5`}>
-    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
-    <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>
+    <style is:inline>
+      .news-card--sanity .news-card-media {
+        display: block;
+        margin: 0 0 12px;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .news-card--sanity .news-card-media img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 460px;
+        object-fit: cover;
+      }
+      .news-card--sanity p {
+        margin: 0 0 10px;
+        line-height: 1.55;
+      }
+      .news-card--sanity p:last-of-type {
+        margin-bottom: 0;
+      }
+      .news-card--sanity .news-stat-link {
+        margin-top: 12px;
+        display: inline-flex;
+      }
+    </style>
     <script is:inline define:vars={{ base }}>if(location.hash==="#catalog")location.replace(`${base}/songs/`);</script>
   </Fragment>
-
-  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
-  <script is:inline src={`${base}/js/site-live-panel.js?v=14`} data-show-order></script>
 
   <section class="feature-section news-section" id="vk-news" aria-labelledby="news-heading">
     <div class="sectionhead">
       <div>
-        <div class="eyebrow">ЛЕНТА И АНОНСЫ</div>
-        <h1 id="news-heading">Новости канала</h1>
-        <p>Свежие анонсы стримов, закулисье и записи с YouTube-канала.</p>
+        {newsPage.heroEyebrow && <div class="eyebrow">{newsPage.heroEyebrow}</div>}
+        <h1 id="news-heading">{newsPage.heroTitle}</h1>
+        {newsPage.heroDescription && <p>{newsPage.heroDescription}</p>}
       </div>
     </div>
 
-    <div class="news-channel-links" aria-label="Другие каналы Ники">
-      <a class="news-channel-card" href="https://t.me/nikamoiseeva" target="_blank" rel="noopener noreferrer" data-news-channel="telegram">
-        <span class="news-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="#229ed9"/><path fill="#fff" d="m5 11.6 13-5.1c.6-.2 1 .2.8.9l-2.2 10.1c-.2.7-.6.8-1.1.5l-3.3-2.5-1.6 1.6c-.2.2-.3.3-.6.3l.2-3.4 6.1-5.5c.3-.2-.1-.4-.4-.2l-7.5 4.7-3.2-1c-.7-.2-.7-.5-.2-.4Z"/></svg></span>
-        <span class="news-channel-copy"><strong>Telegram</strong><span>Свежие новости, анонсы эфиров и общение</span><span class="news-channel-action">Перейти в канал ↗</span></span>
-      </a>
-      <a class="news-channel-card" href="https://boosty.to/clubnika" target="_blank" rel="noopener noreferrer" data-news-channel="boosty">
-        <span class="news-channel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#f15f2c"/><path fill="#fff" d="M10 3.5h3l-2.9 6.8 2.7-1.6c3.5-.9 6.1 1.6 5.2 5.4-.8 3.7-3.6 6.4-7.1 6.4-3.4 0-5.4-2.3-4.1-6.1L10 3.5Zm1 10.3-1.1 3.2 3.7-2.2-1.2 3.1c2.4-1.3 3.4-3.5 2.6-4.9-.6-1-2.1-.6-4 .8Z"/></svg></span>
-        <span class="news-channel-copy"><strong>Boosty</strong><span>Эксклюзивные материалы и песни до премьеры</span><span class="news-channel-action">Заглянуть на Boosty ↗</span></span>
-      </a>
-    </div>
+    {newsPage.channelLinks.length > 0 && (
+      <div class="news-channel-links" aria-label="Другие каналы Ники">
+        {newsPage.channelLinks.map((ch) => (
+          <a class="news-channel-card" href={ch.url} target="_blank" rel="noopener noreferrer" data-news-channel={ch.platform}>
+            <span class="news-channel-icon" aria-hidden="true">
+              {ch.platform === 'telegram' && (
+                <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="#229ed9"/><path fill="#fff" d="m5 11.6 13-5.1c.6-.2 1 .2.8.9l-2.2 10.1c-.2.7-.6.8-1.1.5l-3.3-2.5-1.6 1.6c-.2.2-.3.3-.6.3l.2-3.4 6.1-5.5c.3-.2-.1-.4-.4-.2l-7.5 4.7-3.2-1c-.7-.2-.7-.5-.2-.4Z"/></svg>
+              )}
+              {ch.platform === 'boosty' && (
+                <svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#f15f2c"/><path fill="#fff" d="M10 3.5h3l-2.9 6.8 2.7-1.6c3.5-.9 6.1 1.6 5.2 5.4-.8 3.7-3.6 6.4-7.1 6.4-3.4 0-5.4-2.3-4.1-6.1L10 3.5Zm1 10.3-1.1 3.2 3.7-2.2-1.2 3.1c2.4-1.3 3.4-3.5 2.6-4.9-.6-1-2.1-.6-4 .8Z"/></svg>
+              )}
+              {ch.platform === 'vk' && (
+                <svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#0077ff"/><path fill="#fff" d="M12.8 16.7c-4.7 0-7.4-3.2-7.5-8.6h2.4c.1 4 1.8 5.7 3.2 6V8.1h2.2v3.4c1.4-.2 2.8-1.7 3.3-3.4h2.2c-.4 2.1-1.9 3.7-3 4.3 1.1.5 2.8 1.9 3.4 4.3h-2.5c-.5-1.6-1.8-2.9-3.5-3.1v3.1h-.2Z"/></svg>
+              )}
+              {ch.platform === 'youtube' && (
+                <svg viewBox="0 0 24 24" width="24" height="24"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
+              )}
+              {ch.platform === 'custom' && (
+                <svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#d4a353"/><text x="12" y="16.5" text-anchor="middle" font-size="13" fill="#15080a">♫</text></svg>
+              )}
+            </span>
+            <span class="news-channel-copy">
+              <strong>{ch.title}</strong>
+              {ch.description && <span>{ch.description}</span>}
+              <span class="news-channel-action">{ch.actionLabel}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    )}
 
     <div class="news-status" id="news-status" role="status">Загружаем записи…</div>
     <div class="news-grid" id="news-grid" data-stagger hidden></div>
 
     <div class="news-more-wrap" id="news-more-wrap" hidden>
-      <button type="button" class="outline" id="news-more-btn">Показать ещё записи</button>
+      <button type="button" class="outline" id="news-more-btn">{newsPage.moreButtonLabel}</button>
     </div>
   </section>
 
   <Fragment slot="after-footer">
+    <script is:inline type="application/json" id="sanity-news-data" set:html={sanityNewsJson}></script>
+    <script is:inline type="application/json" id="news-feed-config" set:html={feedConfigJson}></script>
     <script is:inline src={`${base}/data/signs-albums.js`} defer></script>
-    <script is:inline src={`${base}/js/news.js?v=7`} defer></script>
+    <script is:inline src={`${base}/js/news.js?v=8`} defer></script>
   </Fragment>
 </Layout>

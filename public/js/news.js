@@ -65,6 +65,55 @@
     const url = safeUrl(raw.url);
     const timestamp = parseTimestamp(raw.date);
 
+    if (kind === 'sanity') {
+      const source = ['vk', 'youtube', 'telegram', 'site'].includes(raw.source) ? raw.source : 'site';
+      const title = String(raw.title || '').trim();
+      const paragraphs = Array.isArray(raw.paragraphs)
+        ? raw.paragraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
+        : [];
+      const image = resolveAsset(raw.image);
+      const vkEmbed = typeof raw.vkEmbed === 'string' ? raw.vkEmbed.trim() : '';
+      const actionLabel = typeof raw.actionLabel === 'string' ? raw.actionLabel.trim() : '';
+
+      if (source === 'vk' && vkEmbed && !image && !paragraphs.length) {
+        const m = vkEmbed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
+        if (m) {
+          const ownerId = Number(m[1]);
+          const postId = Number(m[2]);
+          const hash = m[3].trim();
+          if (Number.isFinite(ownerId) && Number.isFinite(postId) && hash && !hash.includes('ВСТАВЬТЕ_ХЭШ')) {
+            return {
+              type: 'vk',
+              key: `sanity_vk_${ownerId}_${postId}_${idx}`,
+              order: 10000 + idx,
+              timestamp,
+              ownerId,
+              postId,
+              hash,
+              title,
+              url: url || `https://vk.com/wall${ownerId}_${postId}`
+            };
+          }
+        }
+      }
+
+      if (!title && !paragraphs.length && !image) return null;
+
+      return {
+        type: 'sanity',
+        key: String(raw.id || `sanity_${idx}`),
+        order: 10000 + idx,
+        timestamp,
+        date: typeof raw.date === 'string' ? raw.date.trim() : '',
+        source,
+        title,
+        paragraphs,
+        image,
+        url,
+        actionLabel
+      };
+    }
+
     if (kind === 'statistics') {
       const title = String(raw.title || '').trim();
       if (!title || !timestamp) return null;
@@ -169,7 +218,7 @@
       });
   }
 
-  const lazyObserver = ENABLE_VK && 'IntersectionObserver' in window
+  const lazyObserver = 'IntersectionObserver' in window
     ? new IntersectionObserver(entries => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
@@ -286,13 +335,96 @@
     return article;
   }
 
+  const SOURCE_BADGES = {
+    vk: {
+      label: 'ВКонтакте',
+      cta: 'Открыть запись ВКонтакте ↗',
+      caption: 'Открыть запись ВКонтакте',
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0077ff"/><path fill="#fff" d="M12.8 16.7c-4.7 0-7.4-3.2-7.5-8.6h2.4c.1 4 1.8 5.7 3.2 6V8.1h2.2v3.4c1.4-.2 2.8-1.7 3.3-3.4h2.2c-.4 2.1-1.9 3.7-3 4.3 1.1.5 2.8 1.9 3.4 4.3h-2.5c-.5-1.6-1.8-2.9-3.5-3.1v3.1h-.2Z"/></svg>'
+    },
+    youtube: {
+      label: 'YouTube',
+      cta: 'Открыть запись на YouTube ↗',
+      caption: 'Нажмите, чтобы открыть запись на YouTube',
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>'
+    },
+    telegram: {
+      label: 'Telegram',
+      cta: 'Открыть в Telegram ↗',
+      caption: 'Открыть запись в Telegram',
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ed9"/><path fill="#fff" d="m5 11.6 13-5.1c.6-.2 1 .2.8.9l-2.2 10.1c-.2.7-.6.8-1.1.5l-3.3-2.5-1.6 1.6c-.2.2-.3.3-.6.3l.2-3.4 6.1-5.5c.3-.2-.1-.4-.4-.2l-7.5 4.7-3.2-1c-.7-.2-.7-.5-.2-.4Z"/></svg>'
+    },
+    site: {
+      label: '🍓 Новость',
+      cta: 'Подробнее ↗',
+      caption: 'Открыть подробнее',
+      icon: ''
+    }
+  };
+
+  function renderSanityCard(post) {
+    const meta = SOURCE_BADGES[post.source] || SOURCE_BADGES.site;
+    const dateHtml = post.timestamp
+      ? `<time datetime="${new Date(post.timestamp).toISOString().slice(0, 10)}">${new Date(post.timestamp).toLocaleDateString('ru-RU', { timeZone: 'UTC' })}</time>`
+      : '';
+    const sourceHtml = `<span class="news-card-source">${meta.icon}<span>${esc(meta.label)}</span></span>`;
+
+    // Пост-скриншот (картинка без текста) из ВК / YouTube / Telegram
+    if (post.image && !post.paragraphs.length && post.source !== 'site') {
+      const article = document.createElement('article');
+      article.className = `news-card news-card--${post.source} news-card--sanity`;
+      const altText = post.title || `Запись (${meta.label})`;
+      const caption = post.actionLabel || meta.caption;
+      const stage = post.url
+        ? `<a class="news-yt-stage" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(altText)}"><img class="news-yt-thumb" src="${esc(post.image)}" alt="${esc(altText)}" loading="lazy" decoding="async"><span class="news-yt-caption">${esc(caption)}</span></a>`
+        : `<div class="news-yt-stage"><img class="news-yt-thumb" src="${esc(post.image)}" alt="${esc(altText)}" loading="lazy" decoding="async"></div>`;
+      article.innerHTML = `
+        <header class="news-card-head">${sourceHtml}${dateHtml}</header>
+        ${post.title ? `<h2 class="news-card-title">${esc(post.title)}</h2>` : ''}
+        ${stage}
+      `;
+      return article;
+    }
+
+    const article = document.createElement('article');
+    article.className = `news-card news-card--sanity news-card--source-${post.source}`;
+    const altText = post.title || `Изображение к новости (${meta.label})`;
+    const mediaHtml = post.image
+      ? (post.url
+          ? `<a class="news-card-media" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(post.image)}" alt="${esc(altText)}" loading="lazy" decoding="async"></a>`
+          : `<div class="news-card-media"><img src="${esc(post.image)}" alt="${esc(altText)}" loading="lazy" decoding="async"></div>`)
+      : '';
+    const linkHtml = post.url
+      ? `<a class="news-stat-link" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer">${esc(post.actionLabel || meta.cta)}</a>`
+      : '';
+
+    article.innerHTML = `
+      <header class="news-card-head">${sourceHtml}${dateHtml}</header>
+      ${post.title ? `<h2 class="news-card-title">${esc(post.title)}</h2>` : ''}
+      ${mediaHtml}
+      ${post.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+      ${linkHtml}
+    `;
+    return article;
+  }
+
   function renderBatch() {
     const slice = allPosts.slice(renderedCount, renderedCount + PAGE_SIZE);
     if (!slice.length) return;
 
     const fragment = document.createDocumentFragment();
     for (const post of slice) {
-      fragment.append(post.type === 'signs' ? renderSignCard(post) : post.type === 'statistics' ? renderStatisticsCard(post) : post.type === 'youtube' ? renderYoutubeCard(post) : renderVkCard(post));
+      fragment.append(
+        post.type === 'sanity'
+          ? renderSanityCard(post)
+          : post.type === 'signs'
+            ? renderSignCard(post)
+            : post.type === 'statistics'
+              ? renderStatisticsCard(post)
+              : post.type === 'youtube'
+                ? renderYoutubeCard(post)
+                : renderVkCard(post)
+      );
     }
 
     grid.append(fragment);
@@ -307,17 +439,39 @@
 
   moreBtn?.addEventListener('click', renderBatch);
 
+  function readJsonScript(id, fallback) {
+    try {
+      const el = document.getElementById(id);
+      return el?.textContent ? JSON.parse(el.textContent) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  const feedConfig = Object.assign(
+    { showLegacyYoutubePosts: true, showDailyStats: true, showSignAlbums: true },
+    readJsonScript('news-feed-config', {})
+  );
+  const sanityPostsRaw = readJsonScript('sanity-news-data', []);
+
   const loadPosts = url => fetch(url, { cache: 'no-store' })
     .then(res => (res.ok ? res.json() : null))
     .then(data => Array.isArray(data) ? data : Array.isArray(data?.posts) ? data.posts : []);
-  Promise.all([loadPosts(DATA_URL), loadPosts(STATISTICS_URL).catch(() => [])])
+  Promise.all([
+    feedConfig.showLegacyYoutubePosts ? loadPosts(DATA_URL).catch(() => []) : Promise.resolve([]),
+    feedConfig.showDailyStats ? loadPosts(STATISTICS_URL).catch(() => []) : Promise.resolve([])
+  ])
     .then(([socialPosts, statisticsPosts]) => {
-      const rawList = [...socialPosts, ...statisticsPosts];
+      const rawList = [
+        ...(Array.isArray(sanityPostsRaw) ? sanityPostsRaw : []),
+        ...socialPosts,
+        ...statisticsPosts
+      ];
 
       allPosts = rawList
         .map(normalizePost)
         .filter(Boolean)
-        .concat(getSignPosts())
+        .concat(feedConfig.showSignAlbums ? getSignPosts() : [])
         .sort((a, b) => (b.timestamp - a.timestamp) || (b.order - a.order));
 
       if (!allPosts.length) {

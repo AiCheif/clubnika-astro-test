@@ -819,6 +819,114 @@
     }
   }
 
+  const NEWS_CHANNEL_ICONS = {
+    telegram: '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="#229ed9"/><path fill="#fff" d="m5 11.6 13-5.1c.6-.2 1 .2.8.9l-2.2 10.1c-.2.7-.6.8-1.1.5l-3.3-2.5-1.6 1.6c-.2.2-.3.3-.6.3l.2-3.4 6.1-5.5c.3-.2-.1-.4-.4-.2l-7.5 4.7-3.2-1c-.7-.2-.7-.5-.2-.4Z"/></svg>',
+    boosty: '<svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#f15f2c"/><path fill="#fff" d="M10 3.5h3l-2.9 6.8 2.7-1.6c3.5-.9 6.1 1.6 5.2 5.4-.8 3.7-3.6 6.4-7.1 6.4-3.4 0-5.4-2.3-4.1-6.1L10 3.5Zm1 10.3-1.1 3.2 3.7-2.2-1.2 3.1c2.4-1.3 3.4-3.5 2.6-4.9-.6-1-2.1-.6-4 .8Z"/></svg>',
+    vk: '<svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#0077ff"/><path fill="#fff" d="M12.8 16.7c-4.7 0-7.4-3.2-7.5-8.6h2.4c.1 4 1.8 5.7 3.2 6V8.1h2.2v3.4c1.4-.2 2.8-1.7 3.3-3.4h2.2c-.4 2.1-1.9 3.7-3 4.3 1.1.5 2.8 1.9 3.4 4.3h-2.5c-.5-1.6-1.8-2.9-3.5-3.1v3.1h-.2Z"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>',
+    custom: '<svg viewBox="0 0 24 24" width="24" height="24"><rect width="24" height="24" rx="6" fill="#d4a353"/><text x="12" y="16.5" text-anchor="middle" font-size="13" fill="#15080a">♫</text></svg>',
+  };
+
+  function applyNewsPage(doc) {
+    applyBlocks(doc.blocks, { showPremiere: true, showLiveCountdown: true, showPlatformLinks: true });
+
+    const section = document.querySelector('.news-section');
+    if (section) {
+      const head = section.querySelector('.sectionhead > div') || section.querySelector('.sectionhead');
+      if (head) {
+        let eb = head.querySelector('.eyebrow');
+        const ebText = typeof doc.heroEyebrow === 'string' ? doc.heroEyebrow.trim() : '';
+        if (ebText) {
+          if (!eb) {
+            eb = document.createElement('div');
+            eb.className = 'eyebrow';
+            head.prepend(eb);
+          }
+          eb.textContent = ebText;
+          eb.hidden = false;
+        } else if (eb) {
+          eb.hidden = true;
+        }
+
+        const h1 = document.getElementById('news-heading') || head.querySelector('h1');
+        if (h1 && typeof doc.heroTitle === 'string' && doc.heroTitle.trim()) {
+          h1.textContent = doc.heroTitle.trim();
+        }
+
+        let desc = head.querySelector('p');
+        const descText = typeof doc.heroDescription === 'string' ? doc.heroDescription.trim() : '';
+        if (descText) {
+          if (!desc) {
+            desc = document.createElement('p');
+            head.append(desc);
+          }
+          desc.textContent = descText;
+          desc.hidden = false;
+        } else if (desc) {
+          desc.hidden = true;
+        }
+      }
+
+      if (Array.isArray(doc.channelLinks)) {
+        const activeChannels = doc.channelLinks.filter(
+          (c) => c && c.enabled !== false && c.title && String(c.title).trim() && c.url && String(c.url).trim()
+        );
+        let box = section.querySelector('.news-channel-links');
+        if (!box && activeChannels.length > 0) {
+          box = document.createElement('div');
+          box.className = 'news-channel-links';
+          box.setAttribute('aria-label', 'Другие каналы Ники');
+          const headEl = section.querySelector('.sectionhead');
+          if (headEl) headEl.insertAdjacentElement('afterend', box);
+          else section.prepend(box);
+        }
+        if (box) {
+          box.hidden = activeChannels.length === 0;
+          box.style.display = activeChannels.length === 0 ? 'none' : '';
+          const frag = document.createDocumentFragment();
+          for (const ch of activeChannels) {
+            const platform = ['telegram', 'boosty', 'vk', 'youtube'].includes(ch.platform) ? ch.platform : 'custom';
+            const a = document.createElement('a');
+            a.className = 'news-channel-card';
+            a.href = String(ch.url).trim();
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.dataset.newsChannel = platform;
+
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'news-channel-icon';
+            iconSpan.setAttribute('aria-hidden', 'true');
+            iconSpan.innerHTML = NEWS_CHANNEL_ICONS[platform] || NEWS_CHANNEL_ICONS.custom;
+
+            const copySpan = document.createElement('span');
+            copySpan.className = 'news-channel-copy';
+            const strong = document.createElement('strong');
+            strong.textContent = String(ch.title).trim();
+            copySpan.append(strong);
+            if (ch.description && String(ch.description).trim()) {
+              const descSpan = document.createElement('span');
+              descSpan.textContent = String(ch.description).trim();
+              copySpan.append(descSpan);
+            }
+            const actSpan = document.createElement('span');
+            actSpan.className = 'news-channel-action';
+            actSpan.textContent = (typeof ch.actionLabel === 'string' && ch.actionLabel.trim()) || 'Перейти ↗';
+            copySpan.append(actSpan);
+
+            a.append(iconSpan, copySpan);
+            frag.append(a);
+          }
+          box.replaceChildren(frag);
+        }
+      }
+
+      const moreBtn = document.getElementById('news-more-btn');
+      if (moreBtn && typeof doc.moreButtonLabel === 'string' && doc.moreButtonLabel.trim()) {
+        moreBtn.textContent = doc.moreButtonLabel.trim();
+      }
+    }
+  }
+
   function applyDocument(schemaType, doc) {
     if (!doc || typeof doc !== 'object') return;
     if (typeof doc.seoTitle === 'string' && doc.seoTitle.trim()) {
@@ -828,6 +936,7 @@
     else if (schemaType === 'homePage') applyHomePage(doc);
     else if (schemaType === 'originalsPage') applyOriginalsPage(doc);
     else if (schemaType === 'songsPage') applySongsPage(doc);
+    else if (schemaType === 'newsPage') applyNewsPage(doc);
   }
 
   window.addEventListener('message', (event) => {
