@@ -1,14 +1,16 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getAboutPage } from '../lib/sanity-about';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const about = await getAboutPage(base);
 ---
 <Layout
-  title="О певице — Ника Моисеева"
-  description="Знакомство с певицей Никой Моисеевой, её авторскими песнями, каверами и музыкальными эфирами."
-  ogTitle="О певице — Ника Моисеева"
-  ogDescription="Знакомство с певицей Никой Моисеевой, её авторскими песнями, каверами и музыкальными эфирами."
-  ogImage="/img/og/about.jpg"
+  title={about.seo.title}
+  description={about.seo.description}
+  ogTitle={about.seo.ogTitle}
+  ogDescription={about.seo.ogDescription}
+  ogImage={about.seo.ogImage}
   page="about"
   bodyClass="site-unified-panels about-page"
 >
@@ -84,74 +86,74 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   <section class="hero">
     <div class="about-copy">
-      <div class="eyebrow">МОЯ ИСТОРИЯ</div>
-      <h1>Обо мне</h1>
-      <p>Привет! Меня зовут Ника Моисеева. Я певица, записываю каверы и выпускаю собственные песни. На моих музыкальных стримах мы поём любимые композиции и делимся хорошим настроением.</p>
-      <p>Буду рада видеть вас в нашей клубничной семье! 🍓</p>
-      <div class="about-actions">
-        <a class="primary" href={`${base}/songs/`}>Выбрать песню</a>
-        <a class="outline" href={`${base}/support/`}>♡ Поддержать добрым словом</a>
-      </div>
+      {about.heroEyebrow && <div class="eyebrow">{about.heroEyebrow}</div>}
+      <h1>{about.heroTitle}</h1>
+      {about.heroParagraphs.map((paragraph) => (
+        <p>{paragraph}</p>
+      ))}
+      {about.heroActions.length > 0 && (
+        <div class="about-actions">
+          {about.heroActions.map((action) => (
+            <a
+              class={action.variant}
+              href={action.href}
+              target={action.isExternal ? '_blank' : undefined}
+              rel={action.isExternal ? 'noopener noreferrer' : undefined}
+            >
+              {action.label}
+            </a>
+          ))}
+        </div>
+      )}
     </div>
     <script is:inline src={`${base}/js/site-tv-card.js`}></script>
   </section>
 
   <div class="about-feature-pair" data-reveal>
-    <section class="feature-section" id="about-shorts">
-      <div class="sectionhead">
-        <div>
-          <div class="eyebrow">ЗНАКОМСТВО С НИКОЙ</div>
-          <h2>Давайте узнаем друг друга ближе</h2>
-          <p>Немного обо мне, музыке и нашей клубничной семье.</p>
+    {about.showShorts && about.shorts.length > 0 && (
+      <section class="feature-section" id="about-shorts">
+        <div class="sectionhead">
+          <div>
+            {about.shortsEyebrow && <div class="eyebrow">{about.shortsEyebrow}</div>}
+            <h2>{about.shortsTitle}</h2>
+            {about.shortsSubtitle && <p>{about.shortsSubtitle}</p>}
+          </div>
         </div>
-      </div>
-      <div class="about-shorts" data-stagger>
-        <a class="about-short" data-spotlight href="https://www.youtube.com/shorts/xIjcVzJ--hE" target="_blank" rel="noopener noreferrer">
-          <span class="about-short-preview">
-            <img src="https://i.ytimg.com/vi/xIjcVzJ--hE/sardefault.jpg?sqp=-oaymwEdCJUDENAFSFWQAgHyq4qpAwwIARUAAIhCcAHAAQY=&rs=AOn4CLAHkE_q4OVQDvwytjgvuAtrBY6LFg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/xIjcVzJ--hE/hqdefault.jpg'" alt="" loading="lazy">
-            <span class="tv-play" aria-hidden="true">▶</span>
-          </span>
-          <strong>С чего началось наше знакомство?</strong>
-          <small>YouTube Shorts</small>
-        </a>
-        <a class="about-short" data-spotlight href="https://www.youtube.com/shorts/XSWhiMWP0Fc" target="_blank" rel="noopener noreferrer">
-          <span class="about-short-preview">
-            <img src="https://i.ytimg.com/vi/XSWhiMWP0Fc/oardefault.jpg?sqp=-oaymwEdCJUDENAFSFWQAgHyq4qpAwwIARUAAIhCcAHAAQY=&rs=AOn4CLCiTLOom32BSslaZb0OFkqU2SI8RA" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/XSWhiMWP0Fc/hqdefault.jpg'" alt="" loading="lazy">
-            <span class="tv-play" aria-hidden="true">▶</span>
-          </span>
-          <strong>А как бы вы ответили на эти вопросы?</strong>
-          <small>Мини-интервью · YouTube Shorts</small>
-        </a>
-        <a class="about-short" data-spotlight href="https://www.youtube.com/shorts/CWLd3CSnxoY" target="_blank" rel="noopener noreferrer">
-          <span class="about-short-preview">
-            <img src="https://i.ytimg.com/vi/CWLd3CSnxoY/oardefault.jpg?sqp=-oaymwEdCJUDENAFSFWQAgHyq4qpAwwIARUAAIhCcAHAAQY=&amp;rs=AOn4CLAHkE_q4OVQDvwytjgvuAtrBY6LFg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/CWLd3CSnxoY/hqdefault.jpg'" alt="" loading="lazy">
-            <span class="tv-play" aria-hidden="true">▶</span>
-          </span>
-          <strong>Ещё немного обо мне</strong>
-          <small>YouTube Shorts</small>
-        </a>
-      </div>
-    </section>
+        <div class="about-shorts" data-stagger>
+          {about.shorts.map((item) => (
+            <a class="about-short" data-spotlight href={item.url} target="_blank" rel="noopener noreferrer">
+              <span class="about-short-preview">
+                <img
+                  src={item.previewSrc}
+                  onerror={item.fallbackPreviewSrc ? `this.onerror=null;this.src='${item.fallbackPreviewSrc}'` : undefined}
+                  alt=""
+                  loading="lazy"
+                />
+                <span class="tv-play" aria-hidden="true">▶</span>
+              </span>
+              <strong>{item.title}</strong>
+              <small>{item.subtitle}</small>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
     <script is:inline src={`${base}/js/site-original-songs.js?v=4`}></script>
   </div>
 
-  <section class="feature-section" id="gallery">
-    <div class="sectionhead">
-      <h2>Фотографии</h2>
-    </div>
-    <div class="about-gallery" data-stagger>
-      <a data-spotlight href={`${base}/img/photo_2026-11-22_14-20-12.jpg`} target="_blank" rel="noopener">
-        <img src={`${base}/img/photo_2026-11-22_14-20-12.jpg`} alt="Ника Моисеева в студии звукозаписи" loading="lazy">
-        <span>Ника Моисеева в студии звукозаписи</span>
-      </a>
-      <a data-spotlight href={`${base}/img/photo_2026-11-22_14-26-13.jpg`} target="_blank" rel="noopener">
-        <img src={`${base}/img/photo_2026-11-22_14-26-13.jpg`} alt="Ника Моисеева — фото с музыкального мероприятия" loading="lazy">
-        <span>Ника Моисеева — фото с музыкального мероприятия</span>
-      </a>
-      <a data-spotlight href={`${base}/img/photo_2026-11-22_14-26-16.jpg`} target="_blank" rel="noopener">
-        <img src={`${base}/img/photo_2026-11-22_14-26-16.jpg`} alt="Ника Моисеева — фото с музыкального мероприятия" loading="lazy">
-        <span>Ника Моисеева — фото с музыкального мероприятия</span>
-      </a>
-    </div>
-  </section>
+  {about.showGallery && about.photos.length > 0 && (
+    <section class="feature-section" id="gallery">
+      <div class="sectionhead">
+        <h2>{about.galleryTitle}</h2>
+      </div>
+      <div class="about-gallery" data-stagger>
+        {about.photos.map((photo) => (
+          <a data-spotlight href={photo.fullSrc} target="_blank" rel="noopener">
+            <img src={photo.thumbSrc} alt={photo.caption} loading="lazy" />
+            {photo.caption && <span>{photo.caption}</span>}
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 </Layout>
