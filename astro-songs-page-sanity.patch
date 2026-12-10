@@ -1,0 +1,678 @@
+diff --git a/src/lib/sanity-songs-page.ts b/src/lib/sanity-songs-page.ts
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/src/lib/sanity-songs-page.ts
+@@ -0,0 +1,306 @@
++import {
++  PAGE_BLOCKS_GROQ,
++  resolvePageBlocks,
++  type PageBlocksConfig,
++  type RawPageBlocks,
++} from './page-blocks';
++
++export interface SongsPriceTier {
++  amount: string;
++  title: string;
++  description: string;
++  modalDescription: string;
++  isPriority: boolean;
++}
++
++export interface SongsDonateService {
++  label: string;
++  actionLabel: string;
++  url: string;
++  styleClass: 'da' | 'dp' | 'ds' | 'custom';
++}
++
++export interface SongsPageData {
++  catalogTitle: string;
++  catalogIntro: string;
++  showPrices: boolean;
++  pricesSummary: string;
++  priceTiers: SongsPriceTier[];
++  signExplainerTitle: string;
++  signExplainerText: string;
++  signButtonLabel: string;
++  signButtonHref: string;
++  signButtonExternal: boolean;
++  orderNote: string;
++  modalEyebrow: string;
++  modalHelp: string;
++  modalPricesTitle: string;
++  modalOrderNote: string;
++  donateServices: SongsDonateService[];
++  blocks: PageBlocksConfig;
++  seo: {
++    title: string;
++    description: string;
++    ogTitle: string;
++    ogDescription: string;
++    ogImage: string;
++  };
++}
++
++interface RawSongsPageDoc {
++  catalogTitle?: string;
++  catalogIntro?: string;
++  showPrices?: boolean;
++  pricesSummary?: string;
++  priceTiers?: Array<{
++    amount?: string;
++    title?: string;
++    description?: string;
++    modalDescription?: string;
++    isPriority?: boolean;
++  }>;
++  signExplainerTitle?: string;
++  signExplainerText?: string;
++  signButtonLabel?: string;
++  signButtonHref?: string;
++  orderNote?: string;
++  modalEyebrow?: string;
++  modalHelp?: string;
++  modalPricesTitle?: string;
++  modalOrderNote?: string;
++  donateServices?: Array<{
++    label?: string;
++    actionLabel?: string;
++    url?: string;
++    styleClass?: string;
++    enabled?: boolean;
++  }>;
++  blocks?: RawPageBlocks;
++  seoTitle?: string;
++  seoDescription?: string;
++  ogTitle?: string;
++  ogDescription?: string;
++  ogImageUrl?: string;
++}
++
++const PROJECT_ID = import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'xee3vn34';
++const DATASET = import.meta.env.PUBLIC_SANITY_DATASET || 'production';
++const API_VERSION = '2024-01-01';
++
++const DEFAULT_BLOCKS: PageBlocksConfig = {
++  showPremiere: true,
++  showLiveCountdown: true,
++  showPlatformLinks: false,
++};
++
++const QUERY = `*[_type == "songsPage"] | order(_updatedAt desc)[0] {
++  catalogTitle,
++  catalogIntro,
++  showPrices,
++  pricesSummary,
++  priceTiers[] {
++    amount,
++    title,
++    description,
++    modalDescription,
++    isPriority
++  },
++  signExplainerTitle,
++  signExplainerText,
++  signButtonLabel,
++  signButtonHref,
++  orderNote,
++  modalEyebrow,
++  modalHelp,
++  modalPricesTitle,
++  modalOrderNote,
++  donateServices[] {
++    label,
++    actionLabel,
++    url,
++    styleClass,
++    enabled
++  },
++  ${PAGE_BLOCKS_GROQ},
++  seoTitle,
++  seoDescription,
++  ogTitle,
++  ogDescription,
++  "ogImageUrl": ogImage.asset->url
++}`;
++
++function resolveHref(href: string, base: string): { href: string; external: boolean } {
++  const clean = href.trim();
++  if (/^https?:\/\//i.test(clean)) {
++    return { href: clean, external: true };
++  }
++  const normalized = clean.startsWith('/') ? clean : `/${clean}`;
++  return { href: `${base}${normalized}`, external: false };
++}
++
++function normalizeStyleClass(raw?: string): 'da' | 'dp' | 'ds' | 'custom' {
++  if (raw === 'da' || raw === 'dp' || raw === 'ds') return raw;
++  return 'custom';
++}
++
++function getDefaults(base: string): SongsPageData {
++  return {
++    catalogTitle: 'Найдите свою песню',
++    catalogIntro: 'Выберите любимую композицию из репертуара и закажите её на эфире.',
++    showPrices: true,
++    pricesSummary: 'Условия заказа песен',
++    priceTiers: [
++      {
++        amount: 'от 250 ₽',
++        title: '🎵 Заказ песни',
++        description: 'В порядке очереди',
++        modalDescription: 'Песня в порядке очереди',
++        isPriority: false,
++      },
++      {
++        amount: 'от 700 ₽',
++        title: '💌 Песня с сигной',
++        description: 'В порядке очереди + персональная сигна',
++        modalDescription: 'Песня в очереди + персональная сигна',
++        isPriority: false,
++      },
++      {
++        amount: 'от 1 000 ₽',
++        title: '⭐ Песня вне очереди',
++        description: 'Приоритет + персональная сигна',
++        modalDescription: 'Песня вне очереди + персональная сигна',
++        isPriority: true,
++      },
++    ],
++    signExplainerTitle: 'Что такое сигна?',
++    signExplainerText:
++      'Это персональная фотография или короткое видео-приветствие от Ники специально для вас.',
++    signButtonLabel: '🍓 Посмотреть примеры',
++    signButtonHref: `${base}/signs/`,
++    signButtonExternal: false,
++    orderNote:
++      'Если не успею исполнить вашу песню в текущем эфире, заказ может быть перенесён на следующую трансляцию. Особенно это касается песен в порядке очереди. Спасибо за понимание! 🍓',
++    modalEyebrow: 'ВАШ МУЗЫКАЛЬНЫЙ ЗАКАЗ',
++    modalHelp:
++      'Скопируйте сообщение и вставьте его в форму доната. Сумму выберите на странице сервиса.',
++    modalPricesTitle: 'Условия заказа',
++    modalOrderNote:
++      'Если песня не прозвучит в текущем эфире, заказ может быть перенесён на следующую трансляцию (особенно при обычной очереди).',
++    donateServices: [
++      {
++        label: 'DonationAlerts',
++        actionLabel: 'Оплатить',
++        url: 'https://www.donationalerts.com/r/nikaclub',
++        styleClass: 'da',
++      },
++      {
++        label: 'DonatePay',
++        actionLabel: 'Оплатить',
++        url: 'https://new.donatepay.ru/@nikamoiseeva',
++        styleClass: 'dp',
++      },
++      {
++        label: 'Destream',
++        actionLabel: 'Оплатить',
++        url: 'https://destream.net/live/nikaclub/donate',
++        styleClass: 'ds',
++      },
++    ],
++    blocks: { ...DEFAULT_BLOCKS },
++    seo: {
++      title: 'Репертуар и заказ песен — Ника Моисеева',
++      description:
++        'Репертуар Ники Моисеевой. Найдите любимую композицию в каталоге и закажите её на музыкальном эфире.',
++      ogTitle: 'Репертуар и заказ песен — Ника Моисеева',
++      ogDescription:
++        'Репертуар Ники Моисеевой. Найдите любимую композицию в каталоге и закажите её на музыкальном эфире.',
++      ogImage: '/img/og/songs.jpg',
++    },
++  };
++}
++
++export async function getSongsPage(base: string): Promise<SongsPageData> {
++  const defaults = getDefaults(base);
++
++  let doc: RawSongsPageDoc | null = null;
++  try {
++    const url = `https://${PROJECT_ID}.api.sanity.io/v${API_VERSION}/data/query/${DATASET}?query=${encodeURIComponent(QUERY)}`;
++    const res = await fetch(url);
++    if (res.ok) {
++      const json = (await res.json()) as { result?: RawSongsPageDoc | null };
++      doc = json.result ?? null;
++    } else {
++      console.error('Sanity songsPage HTTP error:', res.status, await res.text());
++    }
++  } catch (err) {
++    console.error('Sanity songsPage fetch error:', err);
++  }
++
++  if (!doc) return defaults;
++
++  const priceTiers: SongsPriceTier[] = Array.isArray(doc.priceTiers)
++    ? doc.priceTiers
++        .filter((t) => t?.amount?.trim() && (t?.title?.trim() || t?.description?.trim()))
++        .map((t) => {
++          const title = t.title?.trim() || '';
++          const description = t.description?.trim() || '';
++          return {
++            amount: t.amount!.trim(),
++            title,
++            description,
++            modalDescription: t.modalDescription?.trim() || description || title,
++            isPriority: Boolean(t.isPriority),
++          };
++        })
++    : [];
++
++  const donateServices: SongsDonateService[] = Array.isArray(doc.donateServices)
++    ? doc.donateServices
++        .filter((s) => s?.enabled !== false && s?.label?.trim() && s?.url?.trim())
++        .map((s) => ({
++          label: s.label!.trim(),
++          actionLabel: s.actionLabel?.trim() || 'Оплатить',
++          url: s.url!.trim(),
++          styleClass: normalizeStyleClass(s.styleClass),
++        }))
++    : [];
++
++  const signHref = doc.signButtonHref?.trim()
++    ? resolveHref(doc.signButtonHref, base)
++    : { href: defaults.signButtonHref, external: defaults.signButtonExternal };
++
++  const orderNote = doc.orderNote?.trim() ?? defaults.orderNote;
++  const modalOrderNote = doc.modalOrderNote?.trim() || orderNote || defaults.modalOrderNote;
++
++  const seoTitle = doc.seoTitle?.trim() || defaults.seo.title;
++  const seoDescription = doc.seoDescription?.trim() || defaults.seo.description;
++
++  return {
++    catalogTitle: doc.catalogTitle?.trim() || defaults.catalogTitle,
++    catalogIntro: doc.catalogIntro?.trim() ?? defaults.catalogIntro,
++    showPrices: doc.showPrices ?? defaults.showPrices,
++    pricesSummary: doc.pricesSummary?.trim() || defaults.pricesSummary,
++    priceTiers: doc.priceTiers ? priceTiers : defaults.priceTiers,
++    signExplainerTitle: doc.signExplainerTitle?.trim() ?? defaults.signExplainerTitle,
++    signExplainerText: doc.signExplainerText?.trim() ?? defaults.signExplainerText,
++    signButtonLabel: doc.signButtonLabel?.trim() ?? defaults.signButtonLabel,
++    signButtonHref: signHref.href,
++    signButtonExternal: signHref.external,
++    orderNote,
++    modalEyebrow: doc.modalEyebrow?.trim() ?? defaults.modalEyebrow,
++    modalHelp: doc.modalHelp?.trim() ?? defaults.modalHelp,
++    modalPricesTitle: doc.modalPricesTitle?.trim() || defaults.modalPricesTitle,
++    modalOrderNote,
++    donateServices: doc.donateServices ? donateServices : defaults.donateServices,
++    blocks: resolvePageBlocks(doc.blocks, DEFAULT_BLOCKS),
++    seo: {
++      title: seoTitle,
++      description: seoDescription,
++      ogTitle: doc.ogTitle?.trim() || seoTitle,
++      ogDescription: doc.ogDescription?.trim() || seoDescription,
++      ogImage: doc.ogImageUrl
++        ? `${doc.ogImageUrl}?w=1200&h=630&fit=crop&auto=format`
++        : defaults.seo.ogImage,
++    },
++  };
++}
+diff --git a/src/pages/songs.astro b/src/pages/songs.astro
+--- a/src/pages/songs.astro
++++ b/src/pages/songs.astro
+@@ -1,25 +1,27 @@
+ ---
+ import Layout from '../layouts/Layout.astro';
+ import { getRepertoire } from '../lib/repertoire';
++import { getSongsPage } from '../lib/sanity-songs-page';
+ 
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+-const repertoire = await getRepertoire();
++const [repertoire, songsPage] = await Promise.all([
++  getRepertoire(),
++  getSongsPage(base),
++]);
+ const catalogJson = JSON.stringify(repertoire).replace(/</g, '\\u003c');
+ ---
+ <Layout
+-  title="Репертуар и заказ песен — Ника Моисеева"
+-  description="Репертуар Ники Моисеевой. Найдите любимую композицию в каталоге и закажите её на музыкальном эфире."
+-  ogTitle="Репертуар и заказ песен — Ника Моисеева"
+-  ogDescription="Репертуар Ники Моисеевой. Найдите любимую композицию в каталоге и закажите её на музыкальном эфире."
+-  ogImage="/img/og/songs.jpg"
++  title={songsPage.seo.title}
++  description={songsPage.seo.description}
++  ogTitle={songsPage.seo.ogTitle}
++  ogDescription={songsPage.seo.ogDescription}
++  ogImage={songsPage.seo.ogImage}
+   page="songs"
+   bodyClass=""
+-  hidePlatforms={true}
++  blocks={songsPage.blocks}
+ >
+   <Fragment slot="head">
+     <link rel="stylesheet" href={`${base}/css/songs.css?v=4`}>
+-    <link rel="stylesheet" href={`${base}/css/site-premiere.css?v=16`}>
+-    <link rel="stylesheet" href={`${base}/css/site-live-panel.css?v=12`}>
+     <style is:inline>
+       html.anim-ready:not([data-anim="off"]) #songs .song {
+         transition: background-color 180ms ease, transform 180ms cubic-bezier(.22, 1, .36, 1);
+@@ -46,14 +48,11 @@
+     </style>
+   </Fragment>
+ 
+-  <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
+-  <script is:inline src={`${base}/js/site-live-panel.js?v=14`}></script>
+-
+   <section id="catalog" class="catalog">
+     <div class="sectionhead">
+       <div>
+-        <h2>Найдите свою песню</h2>
+-        <p class="catalog-intro">Выберите любимую композицию из репертуара и закажите её на эфире.</p>
++        <h2>{songsPage.catalogTitle}</h2>
++        {songsPage.catalogIntro && <p class="catalog-intro">{songsPage.catalogIntro}</p>}
+       </div>
+       <button type="button" id="random-mobile" class="outline random-mobile-btn">
+         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+@@ -152,13 +151,52 @@
+     <div class="pages" id="pages"></div>
+   </section>
+ 
+-  <details class="order-prices" data-reveal><summary class="order-prices-summary">Условия заказа песен</summary><div class="order-prices-body"><div class="price-grid"><article class="price-card" data-spotlight><strong>от 250 ₽</strong><b>🎵 Заказ песни</b><small>В порядке очереди</small></article><article class="price-card" data-spotlight><strong>от 700 ₽</strong><b>💌 Песня с сигной</b><small>В порядке очереди + персональная сигна</small></article><article class="price-card priority" data-spotlight><strong>от 1 000 ₽</strong><b>⭐ Песня вне очереди</b><small>Приоритет + персональная сигна</small></article></div><div class="sign-explainer"><p><strong>Что такое сигна?</strong> Это персональная фотография или короткое видео-приветствие от Ники специально для вас.</p><a class="outline" href={`${base}/signs/`}>🍓 Посмотреть примеры</a></div><p class="order-note">Если не успею исполнить вашу песню в текущем эфире, заказ может быть перенесён на следующую трансляцию. Особенно это касается песен в порядке очереди. Спасибо за понимание! 🍓</p></div></details>
++  {songsPage.showPrices && (
++    <details class="order-prices" data-reveal>
++      <summary class="order-prices-summary">{songsPage.pricesSummary}</summary>
++      <div class="order-prices-body">
++        {songsPage.priceTiers.length > 0 && (
++          <div class="price-grid">
++            {songsPage.priceTiers.map((tier) => (
++              <article class={`price-card${tier.isPriority ? ' priority' : ''}`} data-spotlight>
++                <strong>{tier.amount}</strong>
++                {tier.title && <b>{tier.title}</b>}
++                {tier.description && <small>{tier.description}</small>}
++              </article>
++            ))}
++          </div>
++        )}
++        {(songsPage.signExplainerTitle || songsPage.signExplainerText || songsPage.signButtonLabel) && (
++          <div class="sign-explainer">
++            {(songsPage.signExplainerTitle || songsPage.signExplainerText) && (
++              <p>
++                {songsPage.signExplainerTitle && <strong>{songsPage.signExplainerTitle}</strong>}
++                {songsPage.signExplainerTitle && songsPage.signExplainerText ? ' ' : ''}
++                {songsPage.signExplainerText}
++              </p>
++            )}
++            {songsPage.signButtonLabel && songsPage.signButtonHref && (
++              <a
++                class="outline"
++                href={songsPage.signButtonHref}
++                target={songsPage.signButtonExternal ? '_blank' : undefined}
++                rel={songsPage.signButtonExternal ? 'noopener noreferrer' : undefined}
++              >
++                {songsPage.signButtonLabel}
++              </a>
++            )}
++          </div>
++        )}
++        {songsPage.orderNote && <p class="order-note">{songsPage.orderNote}</p>}
++      </div>
++    </details>
++  )}
+ 
+   <Fragment slot="after-footer">
+     <dialog id="order">
+       <button type="button" id="close" class="close" aria-label="Закрыть">×</button>
+       <div class="modalicon">♫</div>
+-      <div class="eyebrow">ВАШ МУЗЫКАЛЬНЫЙ ЗАКАЗ</div>
++      {songsPage.modalEyebrow && <div class="eyebrow">{songsPage.modalEyebrow}</div>}
+       <div class="random-choice-heading">
+         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+           <g transform="rotate(-15 10 12)"><rect x="2" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="6" cy="8" r="1.35"/><circle cx="14" cy="8" r="1.35"/><circle cx="10" cy="12" r="1.35"/><circle cx="6" cy="16" r="1.35"/><circle cx="14" cy="16" r="1.35"/></g></g>
+@@ -173,19 +211,31 @@
+         <label for="message">Сообщение к донату</label>
+         <div><input id="message" readonly><button type="button" id="copy" class="outline">Копировать</button></div>
+       </div>
+-      <p class="help">Скопируйте сообщение и вставьте его в форму доната. Сумму выберите на странице сервиса.</p>
+-      <a class="pay da" href="https://www.donationalerts.com/r/nikaclub" target="_blank" rel="noopener">DonationAlerts <span>Оплатить</span></a>
+-      <a class="pay dp" href="https://new.donatepay.ru/@nikamoiseeva" target="_blank" rel="noopener">DonatePay <span>Оплатить</span></a>
+-      <a class="pay ds" href="https://destream.net/live/nikaclub/donate" target="_blank" rel="noopener">Destream <span>Оплатить</span></a>
+-      <section class="modal-prices" aria-labelledby="modal-prices-title">
+-        <h3 id="modal-prices-title">Условия заказа</h3>
+-        <dl>
+-          <dt>от 250 ₽</dt><dd>Песня в порядке очереди</dd>
+-          <dt>от 700 ₽</dt><dd>Песня в очереди + персональная сигна</dd>
+-          <dt>от 1 000 ₽</dt><dd>Песня вне очереди + персональная сигна</dd>
+-        </dl>
+-        <p class="order-note">Если песня не прозвучит в текущем эфире, заказ может быть перенесён на следующую трансляцию (особенно при обычной очереди).</p>
+-      </section>
++      {songsPage.modalHelp && <p class="help">{songsPage.modalHelp}</p>}
++      {songsPage.donateServices.map((service) => (
++        <a
++          class={service.styleClass === 'custom' ? 'pay' : `pay ${service.styleClass}`}
++          href={service.url}
++          target="_blank"
++          rel="noopener"
++        >
++          {service.label} <span>{service.actionLabel}</span>
++        </a>
++      ))}
++      {songsPage.priceTiers.length > 0 && (
++        <section class="modal-prices" aria-labelledby="modal-prices-title">
++          <h3 id="modal-prices-title">{songsPage.modalPricesTitle}</h3>
++          <dl>
++            {songsPage.priceTiers.map((tier) => (
++              <>
++                <dt>{tier.amount}</dt>
++                <dd>{tier.modalDescription}</dd>
++              </>
++            ))}
++          </dl>
++          {songsPage.modalOrderNote && <p class="order-note">{songsPage.modalOrderNote}</p>}
++        </section>
++      )}
+       <div id="notice" aria-live="polite"></div>
+     </dialog>
+ 
+diff --git a/public/js/site-sanity-preview.js b/public/js/site-sanity-preview.js
+--- a/public/js/site-sanity-preview.js
++++ b/public/js/site-sanity-preview.js
+@@ -628,6 +628,197 @@
+     }
+   }
+ 
++  function applySongsPage(doc) {
++    applyBlocks(doc.blocks, { showPremiere: true, showLiveCountdown: true, showPlatformLinks: false });
++
++    const headBox = document.querySelector('#catalog .sectionhead > div');
++    if (headBox) {
++      const h2 = headBox.querySelector('h2');
++      if (h2 && typeof doc.catalogTitle === 'string' && doc.catalogTitle.trim()) {
++        h2.textContent = doc.catalogTitle.trim();
++      }
++      let intro = headBox.querySelector('.catalog-intro');
++      const introText = typeof doc.catalogIntro === 'string' ? doc.catalogIntro.trim() : '';
++      if (introText) {
++        if (!intro) {
++          intro = document.createElement('p');
++          intro.className = 'catalog-intro';
++          headBox.append(intro);
++        }
++        intro.textContent = introText;
++        intro.hidden = false;
++      } else if (intro) {
++        intro.hidden = true;
++      }
++    }
++
++    const tiers = Array.isArray(doc.priceTiers)
++      ? doc.priceTiers.filter((t) => t && t.amount && String(t.amount).trim() && (t.title || t.description))
++      : [];
++
++    const pricesDetails = document.querySelector('details.order-prices');
++    if (pricesDetails) {
++      const showPrices = doc.showPrices !== false;
++      pricesDetails.hidden = !showPrices;
++      pricesDetails.style.display = showPrices ? '' : 'none';
++      if (showPrices) {
++        const summary = pricesDetails.querySelector('.order-prices-summary');
++        if (summary && typeof doc.pricesSummary === 'string' && doc.pricesSummary.trim()) {
++          summary.textContent = doc.pricesSummary.trim();
++        }
++        const grid = pricesDetails.querySelector('.price-grid');
++        if (grid && tiers.length > 0) {
++          const frag = document.createDocumentFragment();
++          for (const tier of tiers) {
++            const card = document.createElement('article');
++            card.className = tier.isPriority ? 'price-card priority' : 'price-card';
++            card.setAttribute('data-spotlight', '');
++            const strong = document.createElement('strong');
++            strong.textContent = String(tier.amount).trim();
++            card.append(strong);
++            if (tier.title && String(tier.title).trim()) {
++              const b = document.createElement('b');
++              b.textContent = String(tier.title).trim();
++              card.append(b);
++            }
++            if (tier.description && String(tier.description).trim()) {
++              const small = document.createElement('small');
++              small.textContent = String(tier.description).trim();
++              card.append(small);
++            }
++            frag.append(card);
++          }
++          grid.replaceChildren(frag);
++        }
++
++        const signBox = pricesDetails.querySelector('.sign-explainer');
++        if (signBox) {
++          const sTitle = typeof doc.signExplainerTitle === 'string' ? doc.signExplainerTitle.trim() : '';
++          const sText = typeof doc.signExplainerText === 'string' ? doc.signExplainerText.trim() : '';
++          const sBtn = typeof doc.signButtonLabel === 'string' ? doc.signButtonLabel.trim() : '';
++          const sHref = typeof doc.signButtonHref === 'string' ? doc.signButtonHref.trim() : '';
++          const showSign = Boolean(sTitle || sText || (sBtn && sHref));
++          signBox.hidden = !showSign;
++          signBox.style.display = showSign ? '' : 'none';
++          if (showSign) {
++            let p = signBox.querySelector('p');
++            if (sTitle || sText) {
++              if (!p) {
++                p = document.createElement('p');
++                signBox.prepend(p);
++              }
++              p.replaceChildren();
++              if (sTitle) {
++                const st = document.createElement('strong');
++                st.textContent = sTitle;
++                p.append(st);
++                if (sText) p.append(document.createTextNode(' '));
++              }
++              if (sText) p.append(document.createTextNode(sText));
++              p.hidden = false;
++            } else if (p) {
++              p.hidden = true;
++            }
++            let a = signBox.querySelector('a');
++            if (sBtn && sHref) {
++              if (!a) {
++                a = document.createElement('a');
++                a.className = 'outline';
++                signBox.append(a);
++              }
++              const resolved = resolveHref(sHref);
++              a.textContent = sBtn;
++              a.href = resolved.href;
++              a.hidden = false;
++            } else if (a) {
++              a.hidden = true;
++            }
++          }
++        }
++
++        const noteEl = pricesDetails.querySelector('.order-note');
++        if (noteEl && typeof doc.orderNote === 'string') {
++          const noteText = doc.orderNote.trim();
++          noteEl.textContent = noteText;
++          noteEl.hidden = !noteText;
++        }
++      }
++    }
++
++    const dlg = document.getElementById('order');
++    if (dlg) {
++      const eb = dlg.querySelector('.eyebrow');
++      if (eb && typeof doc.modalEyebrow === 'string') {
++        const ebText = doc.modalEyebrow.trim();
++        eb.textContent = ebText;
++        eb.hidden = !ebText;
++      }
++      const help = dlg.querySelector('p.help');
++      if (help && typeof doc.modalHelp === 'string') {
++        const helpText = doc.modalHelp.trim();
++        help.textContent = helpText;
++        help.hidden = !helpText;
++      }
++
++      if (Array.isArray(doc.donateServices)) {
++        const activeServices = doc.donateServices.filter(
++          (s) => s && s.enabled !== false && s.label && String(s.label).trim() && s.url && String(s.url).trim()
++        );
++        dlg.querySelectorAll('a.pay').forEach((a) => a.remove());
++        const modalPrices = dlg.querySelector('.modal-prices') || document.getElementById('notice');
++        const frag = document.createDocumentFragment();
++        for (const service of activeServices) {
++          const a = document.createElement('a');
++          const styleCls =
++            service.styleClass === 'da' || service.styleClass === 'dp' || service.styleClass === 'ds'
++              ? `pay ${service.styleClass}`
++              : 'pay';
++          a.className = styleCls;
++          a.href = String(service.url).trim();
++          a.target = '_blank';
++          a.rel = 'noopener';
++          a.append(document.createTextNode(`${String(service.label).trim()} `));
++          const span = document.createElement('span');
++          span.textContent = (typeof service.actionLabel === 'string' && service.actionLabel.trim()) || 'Оплатить';
++          a.append(span);
++          frag.append(a);
++        }
++        if (modalPrices) dlg.insertBefore(frag, modalPrices);
++        else dlg.append(frag);
++      }
++
++      const modalPricesSec = dlg.querySelector('.modal-prices');
++      if (modalPricesSec) {
++        modalPricesSec.hidden = tiers.length === 0;
++        const mTitle = modalPricesSec.querySelector('h3');
++        if (mTitle && typeof doc.modalPricesTitle === 'string' && doc.modalPricesTitle.trim()) {
++          mTitle.textContent = doc.modalPricesTitle.trim();
++        }
++        const dl = modalPricesSec.querySelector('dl');
++        if (dl && tiers.length > 0) {
++          const frag = document.createDocumentFragment();
++          for (const tier of tiers) {
++            const dt = document.createElement('dt');
++            dt.textContent = String(tier.amount).trim();
++            const dd = document.createElement('dd');
++            dd.textContent = String(tier.modalDescription || tier.description || tier.title || '').trim();
++            frag.append(dt, dd);
++          }
++          dl.replaceChildren(frag);
++        }
++        const mNote = modalPricesSec.querySelector('.order-note');
++        if (mNote) {
++          const mNoteText =
++            (typeof doc.modalOrderNote === 'string' && doc.modalOrderNote.trim()) ||
++            (typeof doc.orderNote === 'string' && doc.orderNote.trim()) ||
++            '';
++          mNote.textContent = mNoteText;
++          mNote.hidden = !mNoteText;
++        }
++      }
++    }
++  }
++
+   function applyDocument(schemaType, doc) {
+     if (!doc || typeof doc !== 'object') return;
+     if (typeof doc.seoTitle === 'string' && doc.seoTitle.trim()) {
+@@ -636,6 +827,7 @@
+     if (schemaType === 'aboutPage') applyAboutPage(doc);
+     else if (schemaType === 'homePage') applyHomePage(doc);
+     else if (schemaType === 'originalsPage') applyOriginalsPage(doc);
++    else if (schemaType === 'songsPage') applySongsPage(doc);
+   }
+ 
+   window.addEventListener('message', (event) => {
