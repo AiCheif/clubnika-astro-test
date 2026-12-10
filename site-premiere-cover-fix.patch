@@ -1,0 +1,27 @@
+diff --git a/public/js/site-premiere.js b/public/js/site-premiere.js
+--- a/public/js/site-premiere.js
++++ b/public/js/site-premiere.js
+@@ -2,12 +2,20 @@
+ (()=>{
+   const script=document.currentScript;
+   const rootUrl=script?.src?new URL('../',script.src):new URL('./',location.href);
+-  const siteUrl=(path='')=>window.nikaUrl?window.nikaUrl(path):new URL(String(path).replace(/^\/+/, ''),rootUrl).href;
+-  const resolveAsset=val=>{const s=String(val||'').trim();return !s?'':/^(?:https?:)?\/\//i.test(s)?s:siteUrl(s);};
++  const basePrefix=rootUrl.pathname.replace(/^\/+|\/+$/g,'');
++  const stripBase=path=>{
++    let p=String(path||'').trim().replace(/^\/+/,'');
++    if(basePrefix){
++      while(p===basePrefix||p.startsWith(basePrefix+'/'))p=p.slice(basePrefix.length).replace(/^\/+/,'');
++    }
++    return p;
++  };
++  const siteUrl=(path='')=>{const clean=stripBase(path);return window.nikaUrl?window.nikaUrl(clean):new URL(clean,rootUrl).href;};
++  const resolveAsset=val=>{const s=String(val||'').trim();return !s?'':/^(?:https?:)?\/\/|^(?:data|blob):/i.test(s)?s:siteUrl(s);};
+   const config=window.NikaSiteConfig;
+   const release=config?.release;
+   if(!release)return;
+-  const releaseUrl=release.pageUrl||siteUrl('release/');
++  const releaseUrl=release.pageUrl?resolveAsset(release.pageUrl):siteUrl('release/');
+   script.insertAdjacentHTML('beforebegin', `<section id="news" class="home-premiere-section" aria-label="Анонс новой песни">
+   <div class="premiere-banner home-premiere">
+     <a class="premiere-details-link" href="${releaseUrl}" aria-label="О премьере песни"></a>

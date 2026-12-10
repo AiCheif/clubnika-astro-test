@@ -2,45 +2,6 @@
 import Layout from '../layouts/Layout.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-const announcementModules = import.meta.glob('../data/announcement.json', { eager: true });
-const announcementRaw = Object.values(announcementModules)[0] as any;
-const announcement = announcementRaw?.default ?? announcementRaw ?? null;
-
-const formatDate = (d: any) =>
-  d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? '').slice(0, 10);
-
-const newsModules = import.meta.glob('../content/news/*.md', { eager: true });
-const newsItems = Object.values(newsModules)
-  .map((mod: any) => ({
-    ...mod.frontmatter,
-    dateFormatted: formatDate(mod.frontmatter?.date),
-    Content: mod.Content,
-  }))
-  .sort((a, b) => b.dateFormatted.localeCompare(a.dateFormatted));
-
-const SANITY_PROJECT_ID = 'xee3vn34';
-const SANITY_DATASET = 'production';
-
-let sanityNews: Array<{ _id: string; title?: string; date?: string; text?: string; imageUrl?: string }> = [];
-try {
-  const groq = `*[_type == "news"] | order(date desc) {
-    _id,
-    title,
-    date,
-    text,
-    "imageUrl": image.asset->url
-  }`;
-  const res = await fetch(
-    `https://${SANITY_PROJECT_ID}.api.sanity.io/v2024-01-01/data/query/${SANITY_DATASET}?query=${encodeURIComponent(groq)}`
-  );
-  if (res.ok) {
-    const json = await res.json();
-    sanityNews = Array.isArray(json.result) ? json.result : [];
-  }
-} catch (err) {
-  console.error('Sanity fetch error:', err);
-}
 ---
 <Layout
   title="Ника Моисеева — песни, каверы и музыкальные эфиры"
@@ -91,53 +52,6 @@ try {
 
   <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>
   <script is:inline src={`${base}/js/site-live-panel.js?v=14`} data-show-order></script>
-
-  {announcement?.enabled && (
-    <section style="margin: 20px 0; padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04);">
-      {announcement.title && <h2 style="margin: 0 0 8px; font-size: 1.25rem;">{announcement.title}</h2>}
-      {announcement.text && <p style="margin: 0; opacity: 0.9;">{announcement.text}</p>}
-    </section>
-  )}
-
-  {newsItems.length > 0 && (
-    <section style="margin: 20px 0; display: grid; gap: 16px;">
-      {newsItems.map(({ title, dateFormatted, image, Content }) => (
-        <article style="padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04);">
-          {dateFormatted && <small style="opacity: 0.7;">{dateFormatted}</small>}
-          {title && <h3 style="margin: 6px 0 10px;">{title}</h3>}
-          {image && (
-            <img
-              src={image.startsWith('/') ? `${base}${image}` : image}
-              alt={title ?? ''}
-              style="max-width: 100%; max-height: 320px; border-radius: 12px; margin-bottom: 12px; object-fit: cover;"
-              loading="lazy"
-            />
-          )}
-          <div><Content /></div>
-        </article>
-      ))}
-    </section>
-  )}
-
-  {sanityNews.length > 0 && (
-    <section style="margin: 20px 0; display: grid; gap: 16px;">
-      {sanityNews.map((item) => (
-        <article style="padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04);">
-          <small style="opacity: 0.7;">Sanity{item.date ? ` · ${item.date}` : ''}</small>
-          {item.title && <h3 style="margin: 6px 0 10px;">{item.title}</h3>}
-          {item.imageUrl && (
-            <img
-              src={`${item.imageUrl}?w=900&auto=format`}
-              alt={item.title ?? ''}
-              style="max-width: 100%; max-height: 320px; border-radius: 12px; margin-bottom: 12px; object-fit: cover;"
-              loading="lazy"
-            />
-          )}
-          {item.text && <p style="margin: 0; white-space: pre-line; opacity: 0.9;">{item.text}</p>}
-        </article>
-      ))}
-    </section>
-  )}
 
   <section class="hero">
     <h1 class="eyebrow hero-heading">ПЕСНИ, КОТОРЫЕ МЫ ЛЮБИМ</h1>
