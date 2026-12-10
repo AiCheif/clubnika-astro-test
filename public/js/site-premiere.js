@@ -18,6 +18,7 @@
   const releaseUrl=release.pageUrl?resolveAsset(release.pageUrl):siteUrl('release/');
   script.insertAdjacentHTML('beforebegin', `<section id="news" class="home-premiere-section" aria-label="Анонс новой песни">
   <div class="premiere-banner home-premiere">
+    <div class="song-decor-layer" aria-hidden="true"></div>
     <a class="premiere-details-link" href="${releaseUrl}" aria-label="О премьере песни"></a>
     <img class="premiere-cover" alt="" width="1120" height="1120">
     <div class="premiere-copy">
@@ -31,6 +32,7 @@
   </div>
 </section>`);
   const card=script.previousElementSibling.querySelector('.premiere-banner');
+  if(release.slug)card.dataset.songSlug=release.slug;
   const cta=card.querySelector('.premiere-cta');
   card.querySelector('.premiere-details-link').setAttribute('aria-label','О премьере песни «'+release.title+'»');
   const image=card.querySelector('img');

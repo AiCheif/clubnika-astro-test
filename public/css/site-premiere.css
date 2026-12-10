@@ -1,4 +1,5 @@
-/* 1. Баннер анонса премьеры */
+/* 1. Баннер анонса премьеры (базовые стили в цветах текущей темы сайта;
+   индивидуальное оформление конкретной песни подключается из Sanity). */
 .home-premiere-section { margin: 12px 0 0; --premiere-frame: var(--gold); }
 
 .premiere-banner.home-premiere {
@@ -14,7 +15,7 @@
   padding: 12px 24px 12px 12px;
   min-height: 125px;
   background: linear-gradient(115deg, var(--hero-start, var(--panel)), var(--hero-end, var(--panel)) 75%);
-  border: 1px solid var(--gold);
+  border: 1px solid var(--premiere-frame);
   border-radius: 16px;
   overflow: hidden;
   scroll-margin-top: 20px;
@@ -27,7 +28,7 @@
   inset: -18px;
   background: var(--premiere-cover, linear-gradient(115deg, var(--hero-start, var(--panel)), var(--hero-end, var(--panel)))) center 46% / cover no-repeat;
   filter: blur(20px);
-  opacity: .58;
+  opacity: .42;
   z-index: -2;
 }
 .premiere-banner.home-premiere::after {
@@ -38,8 +39,17 @@
   pointer-events: none;
   background: linear-gradient(105deg, color-mix(in srgb, var(--panel) 36%, transparent), color-mix(in srgb, var(--panel) 92%, transparent) 48%);
 }
+.premiere-banner.home-premiere .song-decor-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
 .premiere-cover {
   grid-area: cover;
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: auto;
@@ -47,17 +57,17 @@
   object-fit: cover;
   border-radius: 10px;
 }
-.premiere-copy { grid-area: copy; min-width: 0; color: var(--text); }
-.premiere-details-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.premiere-copy { grid-area: copy; position: relative; z-index: 1; min-width: 0; color: var(--text); }
+.premiere-details-link { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
 .premiere-details-link:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
-.premiere-details-hint { display: none; }
+.premiere-details-hint { display: none; position: relative; z-index: 1; }
 .premiere-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
 .premiere-date { color: var(--gold); font-size: 12px; font-weight: 700; padding-left: 10px; border-left: 1px solid var(--line); }
 .premiere-date[hidden] { display: none; }
 .premiere-remaining { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--gold); }
 .premiere-remaining[hidden] { display: none; }
 .premiere-arrow { color: var(--gold); font-size: 28px; line-height: 1; }
-.premiere-cta { grid-area: cta; position: relative; z-index: 2; justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--gold); padding: 9px 14px; border: 1px solid var(--gold); border-radius: 10px; font-size: 14px; font-weight: 650; text-decoration: none; }
+.premiere-cta { grid-area: cta; position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--gold); padding: 9px 14px; border: 1px solid var(--gold); border-radius: 10px; font-size: 14px; font-weight: 650; text-decoration: none; }
 .premiere-cta[hidden] { display: none; }
 .premiere-cta:hover { background: color-mix(in srgb, var(--gold) 13%, transparent); }
 .premiere-cta:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -105,42 +115,11 @@ html.anim-ready:not([data-anim="off"]):not(:has(.site-live-panel.is-live)) .prem
   .premiere-banner.home-premiere[data-release-state="upcoming"] { grid-template-columns: 112px minmax(0, 1fr) auto; grid-template-areas: "cover copy cta"; }
   .premiere-banner.home-premiere[data-release-state="upcoming"] .premiere-details-hint { grid-area: cta; display: flex; align-items: center; gap: 12px; color: var(--gold); font-size: 15px; font-weight: 750; padding: 12px 18px; border: 1px solid var(--premiere-frame); border-radius: 12px; background: color-mix(in srgb, var(--panel) 70%, transparent); }
 }
-:root:not([data-theme="winter"]) .premiere-banner.home-premiere {
-  --text: #fff3f5;
-  --muted: #edc7d0;
-  --gold: #ffd1db;
-  --panel: #35101d;
-  --line: #79404e;
-  background: linear-gradient(120deg, #581026, #200913 78%);
-  border-color: var(--premiere-frame);
-}
-:root:not([data-theme="winter"]) .premiere-banner.home-premiere::before {
-  inset: -28px;
-  filter: blur(26px);
-  opacity: .48;
-}
-:root:not([data-theme="winter"]) .premiere-banner.home-premiere::after {
-  background: linear-gradient(110deg, #24091310, #240913ed 60%);
-}
-:root:not([data-theme="winter"]) .premiere-banner.home-premiere h2 {
-  color: #ffe6af;
-  text-shadow: 0 3px 20px #dca15832;
-}
-:root:not([data-theme="winter"]) .premiere-cover {
-  box-shadow: 0 0 24px #e9345255;
-  border: 1px solid #79404e;
-}
-:root[data-theme="winter"] .premiere-banner.home-premiere {
-  border-color: var(--premiere-frame);
-  background: linear-gradient(115deg, var(--hero-start), var(--hero-end) 75%);
-}
-:root[data-theme="winter"] .premiere-banner.home-premiere::before { opacity: .14; }
-.premiere-banner.home-premiere::after {
-  background: url('../img/premiere-ribbons.png?v=2') right top / min(40%, 320px) auto no-repeat,
-    linear-gradient(105deg, color-mix(in srgb, var(--panel) 36%, transparent), color-mix(in srgb, var(--panel) 92%, transparent) 48%);
-}
-:root:not([data-theme="winter"]) .premiere-banner.home-premiere::after {
-  background: url('../img/premiere-ribbons.png?v=2') right top / min(46%, 420px) auto no-repeat, linear-gradient(110deg, #24091310, #240913ed 60%);
+:root[data-theme="winter"] .premiere-banner.home-premiere::before,
+:root[data-theme="lavender"] .premiere-banner.home-premiere::before { opacity: .14; }
+@keyframes songGentleDrift {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.02); }
 }
 @media (max-width: 740px) {
   .premiere-banner.home-premiere {
@@ -154,8 +133,6 @@ html.anim-ready:not([data-anim="off"]):not(:has(.site-live-panel.is-live)) .prem
     grid-template-columns: minmax(76px, 100px) minmax(0, 1fr);
     grid-template-areas: "cover copy";
   }
-  .premiere-banner.home-premiere::after,
-  :root:not([data-theme="winter"]) .premiere-banner.home-premiere::after { background-size: min(40%, 180px) auto, cover; }
   .premiere-status { gap: 3px 6px; }
   .premiere-date { font-size: 11px; padding-left: 6px; }
   .premiere-banner.home-premiere h2 { font-size: 27px; margin: 2px 0; }
@@ -164,40 +141,4 @@ html.anim-ready:not([data-anim="off"]):not(:has(.site-live-panel.is-live)) .prem
   .premiere-arrow { font-size: 20px; }
   .premiere-cta { font-size: 11px; min-height: 44px; padding: 5px 8px; gap: 4px; }
   .premiere-cta .premiere-arrow { font-size: 15px; }
-}
-
-/* Оформление конкретной песни в баннере анонса */
-.premiere-banner.home-premiere[data-song-palette="emerald"] {
-  --hero-start: #0f2e28;
-  --hero-end: #091b18;
-  border-color: color-mix(in srgb, #10b981 55%, var(--line));
-}
-.premiere-banner.home-premiere[data-song-palette="sapphire"] {
-  --hero-start: #122447;
-  --hero-end: #0a1428;
-  border-color: color-mix(in srgb, #3b82f6 55%, var(--line));
-}
-.premiere-banner.home-premiere[data-song-palette="amber"] {
-  --hero-start: #3b240c;
-  --hero-end: #1c1106;
-  border-color: color-mix(in srgb, #f59e0b 60%, var(--line));
-}
-.premiere-banner.home-premiere[data-song-palette="berry"] {
-  --hero-start: #33133b;
-  --hero-end: #18081d;
-  border-color: color-mix(in srgb, #d946ef 55%, var(--line));
-}
-.premiere-banner.home-premiere:not([data-song-decor="ribbon"]):not([data-song-decor="ribbon-notes"])::after {
-  background-image: linear-gradient(105deg, color-mix(in srgb, var(--panel) 36%, transparent), color-mix(in srgb, var(--panel) 92%, transparent) 48%);
-}
-.premiere-banner.home-premiere[data-song-motion="calm"] .premiere-flag::after {
-  animation: none !important;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html.anim-ready:not([data-anim="off"]) .premiere-banner.home-premiere[data-song-motion="drift"] .premiere-cover {
-    animation: songGentleDrift 7.5s ease-in-out infinite;
-  }
-}
-:root[data-theme="winter"] .premiere-banner.home-premiere {
-  background: linear-gradient(115deg, var(--panel), color-mix(in srgb, var(--panel) 84%, var(--bg)) 75%);
 }

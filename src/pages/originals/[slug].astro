@@ -7,6 +7,7 @@ import {
   toClientReleaseConfig,
   type ReleaseData,
 } from '../../lib/sanity-releases';
+import { buildSongDesignCss } from '../../lib/song-design';
 
 export async function getStaticPaths() {
   const releases = await getPageReleases();
@@ -29,6 +30,7 @@ const ogImage = release.ogImage || coverUrl || '/img/og/release.jpg';
 const previewNewUrl = resolveReleaseAsset(release.snippets.previewNew || 'img/release-snippet-new.jpg', base);
 const previewFirstUrl = resolveReleaseAsset(release.snippets.previewFirst || 'img/release-snippet-first.jpg', base);
 const pageClientRelease = toClientReleaseConfig(release, base);
+const songDesignCss = buildSongDesignCss(release.slug, release.songDesign, base, 'hero');
 
 const releaseMs = Date.parse(release.date);
 const isReleasedAtBuild = Number.isFinite(releaseMs) && Date.now() >= releaseMs;
@@ -86,15 +88,13 @@ const jsonLd = {
   bodyClass=""
   mainClass="wrap release-page"
   mainState={isReleasedAtBuild ? 'out' : 'upcoming'}
-  data-song-palette={release.songPalette || 'theme'}
-  data-song-decor={release.songDecor || 'none'}
-  data-song-motion={release.songMotion || 'calm'}
-  style={release.songAccentColor ? `--song-accent: ${release.songAccentColor};` : undefined}
+  mainSongSlug={release.slug}
   hidePlatforms={true}
 >
   <Fragment slot="head">
     <link rel="stylesheet" href={`${base}/css/release-achievements.css?v=3`}>
-    <link rel="stylesheet" href={`${base}/css/release.css?v=78`}>
+    <link rel="stylesheet" href={`${base}/css/release.css?v=79`}>
+    {songDesignCss && <style is:inline set:html={songDesignCss} />}
     <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
     <link rel="stylesheet" href={`${base}/css/release-live.css?v=5`}>
     <script is:inline define:vars={{ pageClientRelease }}>
@@ -135,7 +135,8 @@ const jsonLd = {
     </section>
   )}
 
-  <section class="release" aria-labelledby="release-title">
+  <section class="release" aria-labelledby="release-title" style={coverUrl ? `--release-cover: url(${JSON.stringify(coverUrl)});` : undefined}>
+    <div class="song-decor-layer" aria-hidden="true"></div>
     <div class="release-art">
       <div class="cover">
         <div class="release-disc" id="cover-placeholder" aria-hidden="true" hidden={Boolean(coverUrl)}><span>♫</span></div>

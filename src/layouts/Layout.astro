@@ -1,5 +1,6 @@
 ---
 import { getCatalogOriginals, getFeaturedRelease, resolveOgImageUrl, toClientOriginalItem, toClientReleaseConfig } from '../lib/sanity-releases';
+import { buildSongDesignCss } from '../lib/song-design';
 
 interface Props {
   title: string;
@@ -12,6 +13,7 @@ interface Props {
   bodyClass?: string;
   mainClass?: string;
   mainState?: string;
+  mainSongSlug?: string;
   mascot?: string;
   hidePlatforms?: boolean;
 }
@@ -27,6 +29,7 @@ const {
   bodyClass = 'site-unified-panels',
   mainClass = 'wrap',
   mainState,
+  mainSongSlug,
   mascot,
   hidePlatforms = false,
 } = Astro.props;
@@ -35,6 +38,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const featuredRelease = await getFeaturedRelease();
 const featuredReleaseUrl = featuredRelease ? `${base}/originals/${featuredRelease.slug}/` : `${base}/originals/`;
 const featuredClientRelease = featuredRelease ? toClientReleaseConfig(featuredRelease, base) : null;
+const featuredBannerCss = featuredRelease ? buildSongDesignCss(featuredRelease.slug, featuredRelease.songDesign, base, 'banner') : '';
 const catalogOriginals = (await getCatalogOriginals()).map((item) => toClientOriginalItem(item, base));
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
 const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
@@ -118,6 +122,8 @@ const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aiche
   <script is:inline src={`${base}/js/site-analytics.js?v=9`} defer></script>
   <script is:inline src={`${base}/js/site-anim.js?v=5`} defer></script>
 
+  {featuredBannerCss && <style is:inline set:html={featuredBannerCss} />}
+
   <!-- Слот для стилей, скриптов и JSON-LD конкретной страницы -->
   <slot name="head" />
 </head>
@@ -151,7 +157,7 @@ const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aiche
 
   <slot name="before-main" />
 
-  <main class={mainClass} data-state={mainState}>
+  <main class={mainClass} data-state={mainState} data-song-slug={mainSongSlug}>
     <slot />
   </main>
 

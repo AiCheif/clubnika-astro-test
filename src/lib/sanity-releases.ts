@@ -1,3 +1,5 @@
+import { normalizeSongDesign, OKAYANNAYA_DEFAULT_DESIGN, type SongDesignData } from './song-design';
+
 export interface PresavePlatform {
   title: string;
   url: string;
@@ -52,6 +54,7 @@ export interface ReleaseData {
   youtubeSound: string;
   tiktokSound: string;
   showAchievements: boolean;
+  songDesign: SongDesignData;
 }
 
 const SANITY_PROJECT_ID = 'xee3vn34';
@@ -137,6 +140,7 @@ const FALLBACK_RELEASES: ReleaseData[] = [
     youtubeSound: '',
     tiktokSound: '',
     showAchievements: true,
+    songDesign: { ...OKAYANNAYA_DEFAULT_DESIGN },
   },
 ];
 
@@ -262,6 +266,7 @@ function normalizeSanityRelease(raw: any): ReleaseData | null {
     youtubeSound: typeof raw.youtubeSound === 'string' ? raw.youtubeSound.trim() : '',
     tiktokSound: typeof raw.tiktokSound === 'string' ? raw.tiktokSound.trim() : '',
     showAchievements: raw.showAchievements !== false,
+    songDesign: normalizeSongDesign(raw.songDesign, slug),
   };
 }
 
@@ -304,7 +309,29 @@ async function fetchReleasesFromSanity(): Promise<ReleaseData[]> {
       vkSound,
       youtubeSound,
       tiktokSound,
-      showAchievements
+      showAchievements,
+      songDesign {
+        enabled,
+        excludedThemes,
+        keepDecorOnExcludedThemes,
+        bgStart,
+        bgEnd,
+        overlayColor,
+        textColor,
+        mutedColor,
+        titleColor,
+        accentColor,
+        glowColor,
+        ctaStyle,
+        coverBlurOpacity,
+        "decorDesktopUrl": decorDesktop.asset->url,
+        "decorMobileUrl": decorMobile.asset->url,
+        decorPosition,
+        decorSize,
+        decorOpacity,
+        motion,
+        customCss
+      }
     }`;
     const res = await fetch(
       `https://${SANITY_PROJECT_ID}.api.sanity.io/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}?query=${encodeURIComponent(groq)}`
