@@ -1,0 +1,198 @@
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -134,17 +134,79 @@
+         const YT_SVG = '<rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/>';
+         const VK_SVG = '<rect x="2" y="2" width="20" height="20" rx="6" fill="#0077ff"/><path d="m9.5 7.5 7.5 4.5-7.5 4.5z" fill="#fff"/>';
+         const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
++        const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
++        const isAnimOff = () =>
++          document.documentElement.dataset.anim === 'off' ||
++          (!document.documentElement.dataset.anim && reducedQuery.matches);
+         const formatNum = (n) =>
+-          n >= 1000000 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(n);
+-
+-        async function syncHeroVideoStat() {
++          n >= 999500 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(Math.round(n));
++        const parseStat = (raw) => {
++          const s = String(raw || '').trim().replace(/\u00a0/g, ' ');
++          const m = s.match(/^([\d\s.,]+)\s*(млн|тыс\.?)?/i);
++          if (!m) return null;
++          const num = Number.parseFloat(m[1].replace(/\s+/g, '').replace(',', '.'));
++          if (!Number.isFinite(num)) return null;
++          const unit = (m[2] || '').toLowerCase();
++          if (unit.startsWith('млн')) return num * 1000000;
++          if (unit.startsWith('тыс')) return num * 1000;
++          return num;
++        };
++
++        let rafId = 0;
++        let currentVal = parseStat(valueEl?.textContent);
++        let syncToken = 0;
++
++        function setCounter(text, animate) {
++          if (!valueEl || !text) return;
++          cancelAnimationFrame(rafId);
++          const target = parseStat(text);
++          if (!animate || isAnimOff() || document.hidden || target === null || typeof requestAnimationFrame !== 'function') {
++            valueEl.textContent = text;
++            if (target !== null) currentVal = target;
++            return;
++          }
++          valueEl.dataset.countDone = '1';
++          const from = currentVal ?? 0;
++          if (Math.abs(target - from) < 1) {
++            valueEl.textContent = text;
++            currentVal = target;
++            return;
++          }
++          const startedAt = performance.now();
++          const duration = 680;
++          const step = (now) => {
++            const t = Math.min(1, (now - startedAt) / duration);
++            const eased = 1 - Math.pow(1 - t, 3);
++            currentVal = from + (target - from) * eased;
++            valueEl.textContent = t < 1 ? formatNum(Math.max(0, currentVal)) : text;
++            if (t < 1) {
++              rafId = requestAnimationFrame(step);
++            } else {
++              currentVal = target;
++              rafId = 0;
++            }
++          };
++          rafId = requestAnimationFrame(step);
++        }
++
++        async function syncHeroVideoStat(animate = false) {
++          const token = ++syncToken;
+           const isVk = window.NikaVideoPreference?.get() === 'vk';
+-          if (iconEl) iconEl.innerHTML = isVk ? VK_SVG : YT_SVG;
++          if (iconEl) {
++            iconEl.innerHTML = isVk ? VK_SVG : YT_SVG;
++            if (animate && !isAnimOff() && iconEl.animate) {
++              iconEl.animate(
++                [{ opacity: 0.35, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1)' }],
++                { duration: 240, easing: 'ease-out' }
++              );
++            }
++          }
+ 
+           let text = isVk ? card.dataset.vkValue : card.dataset.ytValue;
+           if (isVk && !text && window.NikaVideoPreference?.loadVkClips) {
+             try {
+               const clips = await window.NikaVideoPreference.loadVkClips();
++              if (token !== syncToken) return;
+               const sum = clips.reduce((s, c) => s + (Number(c.views) || 0), 0);
+               if (sum > 0) {
+                 text = formatNum(sum);
+@@ -152,19 +214,20 @@
+               }
+             } catch {}
+           }
+-
+-          if (valueEl && text) valueEl.textContent = text;
++          if (token !== syncToken) return;
++
++          if (text) setCounter(text, animate);
+           if (labelEl) {
+             const nextLabel = isVk ? card.dataset.vkLabel : card.dataset.ytLabel;
+             if (nextLabel) labelEl.textContent = nextLabel;
+           }
+         }
+ 
+-        document.addEventListener('clubnika:video-platform-change', syncHeroVideoStat);
++        document.addEventListener('clubnika:video-platform-change', () => syncHeroVideoStat(true));
+         if (document.readyState === 'loading') {
+-          document.addEventListener('DOMContentLoaded', syncHeroVideoStat, { once: true });
++          document.addEventListener('DOMContentLoaded', () => syncHeroVideoStat(false), { once: true });
+         } else {
+-          syncHeroVideoStat();
++          syncHeroVideoStat(false);
+         }
+       })();
+       </script>
+diff --git a/src/pages/videos.astro b/src/pages/videos.astro
+--- a/src/pages/videos.astro
++++ b/src/pages/videos.astro
+@@ -86,6 +86,81 @@
+   </section>
+ 
+   <Fragment slot="after-footer">
++    <script is:inline>
++    (() => {
++      const totalEl = document.getElementById('shorts-total-number');
++      if (!totalEl) return;
++      const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
++      const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
++      const isAnimOff = () =>
++        document.documentElement.dataset.anim === 'off' ||
++        (!document.documentElement.dataset.anim && reducedQuery.matches);
++      const formatNum = (n) =>
++        n >= 999500 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(Math.round(n));
++      const parseStat = (raw) => {
++        const s = String(raw || '').trim().replace(/\u00a0/g, ' ');
++        const m = s.match(/^([\d\s.,]+)\s*(млн|тыс\.?)?/i);
++        if (!m) return null;
++        const num = Number.parseFloat(m[1].replace(/\s+/g, '').replace(',', '.'));
++        if (!Number.isFinite(num)) return null;
++        const unit = (m[2] || '').toLowerCase();
++        if (unit.startsWith('млн')) return num * 1000000;
++        if (unit.startsWith('тыс')) return num * 1000;
++        return num;
++      };
++
++      let rafId = 0;
++      let isWriting = false;
++      let hasAnimated = false;
++      let currentVal = 0;
++      let lastTargetText = totalEl.textContent.trim();
++
++      function animateTo(targetText) {
++        const clean = String(targetText || '').trim();
++        if (!clean || clean === lastTargetText) return;
++        lastTargetText = clean;
++        cancelAnimationFrame(rafId);
++
++        const target = parseStat(clean);
++        if (isAnimOff() || document.hidden || target === null || typeof requestAnimationFrame !== 'function') {
++          if (target !== null) currentVal = target;
++          hasAnimated = true;
++          return;
++        }
++
++        const from = hasAnimated ? currentVal : 0;
++        hasAnimated = true;
++        if (Math.abs(target - from) < 1) {
++          currentVal = target;
++          return;
++        }
++
++        const startedAt = performance.now();
++        const duration = 680;
++        const step = (now) => {
++          const t = Math.min(1, (now - startedAt) / duration);
++          const eased = 1 - Math.pow(1 - t, 3);
++          currentVal = from + (target - from) * eased;
++          isWriting = true;
++          totalEl.textContent = t < 1 ? formatNum(Math.max(0, currentVal)) : clean;
++          isWriting = false;
++          if (t < 1) {
++            rafId = requestAnimationFrame(step);
++          } else {
++            currentVal = target;
++            rafId = 0;
++          }
++        };
++        rafId = requestAnimationFrame(step);
++      }
++
++      const observer = new MutationObserver(() => {
++        if (isWriting) return;
++        animateTo(totalEl.textContent);
++      });
++      observer.observe(totalEl, { childList: true, characterData: true, subtree: true });
++    })();
++    </script>
+     <script is:inline src={`${base}/data/shorts-data.js?v=9`}></script>
+     <script is:inline src={`${base}/data/song-page-links.js?v=4`}></script>
+     <script is:inline src={`${base}/js/shorts.js?v=26`}></script>

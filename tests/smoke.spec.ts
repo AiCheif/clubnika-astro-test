@@ -1,0 +1,100 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// TODO: сверьте маршруты с вашей структурой src/pages/
+const CORE_ROUTES = [
+  '/',
+  '/about/',
+  '/originals/',
+  '/songs/',
+  '/news/',
+  '/videos/',
+];
+
+async function collectErrors(page: Page) {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const failedRequests: string[] = [];
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(err.message);
+  });
+  page.on('response', (res) => {
+    const status = res.status();
+    const url = res.url();
+    // Проверяем локальные ассеты и картинки Sanity CDN
+    if (status >= 400 && (url.startsWith('http://localhost:4321') || url.includes('cdn.sanity.io'))) {
+      failedRequests.push(`${status} ${url}`);
+    }
+  });
+
+  return { consoleErrors, pageErrors, failedRequests };
+}
+
+for (const route of CORE_ROUTES) {
+  test(`Страница ${route}: загрузка, SEO, картинки, отсутствие скролла`, async ({ page }) => {
+    const errors = await collectErrors(page);
+
+    const response = await page.goto(route, { waitUntil: 'networkidle' });
+    expect(response?.status(), `Ожидался статус 200 для ${route}`).toBe(200);
+
+    // Базовое SEO и Open Graph из Sanity
+    const title = await page.title();
+    expect(title.trim().length, `Пустой <title> на ${route}`).toBeGreaterThan(2);
+
+    const description = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(description?.trim().length ?? 0, `Пустой meta description на ${route}`).toBeGreaterThan(5);
+
+    const ogTitle = await page.locator('meta[property="og:title"]').getAttribute('content');
+    expect(ogTitle?.trim().length ?? 0, `Пустой og:title на ${route}`).toBeGreaterThan(2);
+
+    // Один видимый h1
+    await expect(page.locator('h1').first()).toBeVisible();
+
+    // Нет горизонтального переполнения (критично для мобильного Safari)
+    const overflowPx = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflowPx, `Горизонтальный скролл на ${route} (+${overflowPx}px)`).toBeLessThanOrEqual(1);
+
+    // Все видимые изображения реально загрузились
+    const brokenImages = await page.evaluate(() =>
+      Array.from(document.images)
+        .filter((img) => img.offsetParent !== null && (!img.complete || img.naturalWidth === 0))
+        .map((img) => img.src)
+    );
+    expect(brokenImages, `Битые изображения на ${route}`).toEqual([]);
+
+    expect(errors.consoleErrors, `Ошибки в console на ${route}`).toEqual([]);
+    expect(errors.pageErrors, `Непойманные JS-ошибки на ${route}`).toEqual([]);
+    expect(errors.failedRequests, `Сетевые ошибки на ${route}`).toEqual([]);
+  });
+}
+
+test('Отдельные страницы релизов /originals/{slug}/ открываются без ошибок', async ({ page }) => {
+  await page.goto('/originals/', { waitUntil: 'networkidle' });
+
+  const releaseLinks = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/originals/"]'))
+      .map((a) => new URL(a.href).pathname)
+      .filter((path) => path !== '/originals/' && path !== '/originals')
+  );
+
+  const uniqueLinks = [...new Set(releaseLinks)];
+
+  for (const href of uniqueLinks) {
+    const errors = await collectErrors(page);
+    const res = await page.goto(href, { waitUntil: 'networkidle' });
+    expect(res?.status(), `Страница релиза ${href} не открылась`).toBe(200);
+    await expect(page.locator('h1').first()).toBeVisible();
+    expect(errors.pageErrors).toEqual([]);
+  }
+});
+
+test('Страница 404 корректно отдаётся и содержит ссылку на главную', async ({ page }) => {
+  const res = await page.goto('/non-existent-page-check-404/');
+  expect(res?.status()).toBe(404);
+  await expect(page.locator('a[href="/"]').first()).toBeVisible();
+});
