@@ -164,7 +164,7 @@
 
     const words = normalize(search.value).split(' ').filter(Boolean);
     const visibleItems = getVisibleItems();
-    document.getElementById('moments-tab-count').textContent=isVk()&&!vkLoaded?'—':new Intl.NumberFormat('ru-RU').format(visibleItems.length);
+    const tabCount=document.getElementById('moments-tab-count');if(tabCount)tabCount.textContent=isVk()&&!vkLoaded?'—':new Intl.NumberFormat('ru-RU').format(visibleItems.length);
     total.querySelector('strong').textContent=visibleItems.length;
     result = visibleItems.filter(item => filterMatches(item, filter) && words.every(word => item.searchKey.includes(word)));
     count.textContent = `Найдено: ${result.length} из ${visibleItems.length}`;
