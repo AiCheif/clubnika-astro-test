@@ -86,6 +86,81 @@ const videosPage = await getVideosPage(base);
   </section>
 
   <Fragment slot="after-footer">
+    <script is:inline>
+    (() => {
+      const totalEl = document.getElementById('shorts-total-number');
+      if (!totalEl) return;
+      const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+      const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+      const isAnimOff = () =>
+        document.documentElement.dataset.anim === 'off' ||
+        (!document.documentElement.dataset.anim && reducedQuery.matches);
+      const formatNum = (n) =>
+        n >= 999500 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(Math.round(n));
+      const parseStat = (raw) => {
+        const s = String(raw || '').trim().replace(/\u00a0/g, ' ');
+        const m = s.match(/^([\d\s.,]+)\s*(млн|тыс\.?)?/i);
+        if (!m) return null;
+        const num = Number.parseFloat(m[1].replace(/\s+/g, '').replace(',', '.'));
+        if (!Number.isFinite(num)) return null;
+        const unit = (m[2] || '').toLowerCase();
+        if (unit.startsWith('млн')) return num * 1000000;
+        if (unit.startsWith('тыс')) return num * 1000;
+        return num;
+      };
+
+      let rafId = 0;
+      let isWriting = false;
+      let hasAnimated = false;
+      let currentVal = 0;
+      let lastTargetText = totalEl.textContent.trim();
+
+      function animateTo(targetText) {
+        const clean = String(targetText || '').trim();
+        if (!clean || clean === lastTargetText) return;
+        lastTargetText = clean;
+        cancelAnimationFrame(rafId);
+
+        const target = parseStat(clean);
+        if (isAnimOff() || document.hidden || target === null || typeof requestAnimationFrame !== 'function') {
+          if (target !== null) currentVal = target;
+          hasAnimated = true;
+          return;
+        }
+
+        const from = hasAnimated ? currentVal : 0;
+        hasAnimated = true;
+        if (Math.abs(target - from) < 1) {
+          currentVal = target;
+          return;
+        }
+
+        const startedAt = performance.now();
+        const duration = 680;
+        const step = (now) => {
+          const t = Math.min(1, (now - startedAt) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          currentVal = from + (target - from) * eased;
+          isWriting = true;
+          totalEl.textContent = t < 1 ? formatNum(Math.max(0, currentVal)) : clean;
+          isWriting = false;
+          if (t < 1) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            currentVal = target;
+            rafId = 0;
+          }
+        };
+        rafId = requestAnimationFrame(step);
+      }
+
+      const observer = new MutationObserver(() => {
+        if (isWriting) return;
+        animateTo(totalEl.textContent);
+      });
+      observer.observe(totalEl, { childList: true, characterData: true, subtree: true });
+    })();
+    </script>
     <script is:inline src={`${base}/data/shorts-data.js?v=9`}></script>
     <script is:inline src={`${base}/data/song-page-links.js?v=4`}></script>
     <script is:inline src={`${base}/js/shorts.js?v=26`}></script>
