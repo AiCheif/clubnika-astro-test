@@ -13,10 +13,10 @@
     ['1', 'out'].includes(demoMode);
   const target = demo ? Date.now() + (demoMode === 'out' ? -1000 : 10000) : actualTarget;
   const originalTitle = document.title;
-  const originalDescription = release.description || $('release-description').textContent;
+  const originalDescription = release.description || $('release-description')?.textContent || '';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
-  const setText = (el, value) => { if (el.textContent !== String(value)) el.textContent = value; };
+  const setText = (el, value) => { if (el && el.textContent !== String(value)) el.textContent = value; };
 
   const shareButton = $('release-share');
   if (shareButton) {
@@ -68,58 +68,68 @@
 
   function enableLink(id, note, value, label, message) {
     const url = httpsUrl(value);
-    if (!url) return false;
     const a = $(id);
+    if (!url || !a) return false;
     a.href = url;
     (a.querySelector('[data-link-label]') || a).textContent = label;
     a.classList.add('gold');
     a.dataset.analyticsReady = 'true';
-    $(note).textContent = message;
+    const noteEl = $(note);
+    if (noteEl) noteEl.textContent = message;
     return true;
   }
 
-  if (release.title) $('release-title').textContent = release.title;
-  $('release-description').textContent = originalDescription;
+  if (release.title && $('release-title')) $('release-title').textContent = release.title;
+  if ($('release-description')) $('release-description').textContent = originalDescription;
   if (release.cover) {
     const cover = $('cover');
-    cover.onload = () => { cover.hidden = false; $('cover-placeholder').hidden = true; };
-    cover.onerror = () => { cover.hidden = true; $('cover-placeholder').hidden = false; };
-    cover.src = release.cover;
-    $('presave-reminder-cover').src = release.cover;
+    const placeholder = $('cover-placeholder');
+    if (cover) {
+      cover.onload = () => { cover.hidden = false; if (placeholder) placeholder.hidden = true; };
+      cover.onerror = () => { cover.hidden = true; if (placeholder) placeholder.hidden = false; };
+      cover.src = release.cover;
+    }
+    const reminderCover = $('presave-reminder-cover');
+    if (reminderCover) reminderCover.src = release.cover;
     hero.style.setProperty('--release-cover', `url(${JSON.stringify(new URL(release.cover, location.href).href)})`);
   }
-  if (release.story) { $('story').textContent = release.story; $('story-section').hidden = false; }
-  if (release.teaser) { $('teaser').src = release.teaser; $('teaser-section').hidden = false; }
+  if (release.story && $('story') && $('story-section')) { $('story').textContent = release.story; $('story-section').hidden = false; }
+  if (release.teaser && $('teaser') && $('teaser-section')) { $('teaser').src = release.teaser; $('teaser-section').hidden = false; }
 
   const platforms = [];
   const platformNames = new Set();
-  const templates = [...$('presave-platforms').querySelectorAll('a')];
+  const presavePlatformsEl = $('presave-platforms');
+  const platformLinksEl = $('platform-links');
+  const templates = presavePlatformsEl ? [...presavePlatformsEl.querySelectorAll('a')] : [];
   const nameKey = name => name.trim().toLowerCase();
   for (const p of release.platforms || []) {
     const url = httpsUrl(p?.url);
-    if (!url || !p.name) continue;
-    const a = document.createElement('a');
-    a.className = 'snippet-link';
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    const icon = templates.find(item => nameKey(item.textContent) === nameKey(p.name))?.querySelector('img, svg');
-    if (icon) a.append(icon.cloneNode(true));
-    a.append(p.name);
-    $('platform-links').append(a);
+    const label = (p?.name || p?.title || '').trim();
+    if (!url || !label) continue;
+    if (platformLinksEl) {
+      const a = document.createElement('a');
+      a.className = 'snippet-link';
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const icon = templates.find(item => nameKey(item.textContent) === nameKey(label))?.querySelector('img, svg');
+      if (icon) a.append(icon.cloneNode(true));
+      a.append(label);
+      platformLinksEl.append(a);
+    }
     platforms.push(url);
-    platformNames.add(nameKey(p.name));
+    platformNames.add(nameKey(label));
   }
-  if (demo) for (const template of templates) {
+  if (demo && platformLinksEl) for (const template of templates) {
     if (platformNames.has(nameKey(template.textContent))) continue;
     const preview = document.createElement('span');
     preview.className = 'snippet-link';
     preview.setAttribute('aria-disabled', 'true');
     preview.title = 'Пример кнопки: ссылка появится после релиза';
     for (const child of template.childNodes) preview.append(child.cloneNode(true));
-    $('platform-links').append(preview);
+    platformLinksEl.append(preview);
   }
-  const hasPlatformButtons = $('platform-links').children.length > 0;
+  const hasPlatformButtons = Boolean(platformLinksEl && platformLinksEl.children.length > 0);
 
   const presave = httpsUrl(release.presave);
   const snippetButton = $('release-listen-snippet');
@@ -138,29 +148,35 @@
     }
   }
   const boostyPrerelease = httpsUrl(release.boostyPrerelease);
-  if (boostyPrerelease) $('boosty-prerelease-link').href = boostyPrerelease;
+  if (boostyPrerelease && $('boosty-prerelease-link')) $('boosty-prerelease-link').href = boostyPrerelease;
   const listen = httpsUrl(release.listenUrl) || platforms[0] || null;
   const presaveHero = $('presave-hero');
-  for (const id of ['presave-hero', 'presave-section', 'presave-hero-note', 'presave-platforms', 'presave-thanks']) $(id).hidden = !presave;
-  $('boosty-prerelease').hidden = !boostyPrerelease;
-  $('platform-section').hidden = !hasPlatformButtons;
+  for (const id of ['presave-hero', 'presave-section', 'presave-hero-note', 'presave-platforms', 'presave-thanks']) {
+    const el = $(id);
+    if (el) el.hidden = !presave;
+  }
+  if ($('boosty-prerelease')) $('boosty-prerelease').hidden = !boostyPrerelease;
+  if ($('platform-section')) $('platform-section').hidden = !hasPlatformButtons;
   if (presave) {
-    presaveHero.href = presave;
-    $('presave-inline-link').href = presave;
+    if (presaveHero) presaveHero.href = presave;
+    if ($('presave-inline-link')) $('presave-inline-link').href = presave;
     enableLink('presave-link', 'presave-note', presave, 'Сделать пресейв ↗', 'Выберите любимую музыкальную площадку.');
   } else {
-    presaveHero.removeAttribute('href');
-    $('presave-inline-link').removeAttribute('href');
-    $('presave-link').removeAttribute('href');
+    presaveHero?.removeAttribute('href');
+    $('presave-inline-link')?.removeAttribute('href');
+    $('presave-link')?.removeAttribute('href');
   }
   if (!enableLink('tiktok-sound', 'tiktok-note', release.tiktokSound, 'Создать клип в TikTok', 'Откройте официальный звук и выберите создание видео.')) {
-    $('tiktok-sound').href = httpsUrl(release.snippets?.tiktokNew) || $('tiktok-sound').href;
+    const el = $('tiktok-sound');
+    if (el) el.href = httpsUrl(release.snippets?.tiktokNew) || el.href;
   }
   if (!enableLink('youtube-sound', 'youtube-note', release.youtubeSound, 'Создать YouTube Shorts', 'Откройте официальный звук и выберите создание Shorts.')) {
-    $('youtube-sound').href = httpsUrl(release.snippets?.youtubeNew) || $('youtube-sound').href;
+    const el = $('youtube-sound');
+    if (el) el.href = httpsUrl(release.snippets?.youtubeNew) || el.href;
   }
   if (!enableLink('vk-sound', 'vk-note', release.vkSound, 'Создать VK Клип', 'Откройте официальный звук и выберите создание клипа.')) {
-    $('vk-sound').href = httpsUrl(release.snippets?.vkNew) || $('vk-sound').href;
+    const el = $('vk-sound');
+    if (el) el.href = httpsUrl(release.snippets?.vkNew) || el.href;
   }
 
   for (const a of document.querySelectorAll('[data-snippet]')) {
@@ -193,7 +209,7 @@
   syncSnippetPlatform();
   document.addEventListener('clubnika:video-platform-change',syncSnippetPlatform);
   const snippetSection = document.querySelector('.release-snippet');
-  snippetSection.hidden = !snippetSection.querySelector('.snippet-card:not([hidden])');
+  if (snippetSection) snippetSection.hidden = !snippetSection.querySelector('.snippet-card:not([hidden])');
   for (const img of document.querySelectorAll('.snippet-preview img')) {
     img.addEventListener('error', () => { img.src = img.src.replace('/oardefault.jpg', '/hqdefault.jpg'); }, { once: true });
   }
@@ -239,7 +255,9 @@
     hero.classList.toggle('is-out', out);
     setText($('release-hero-status'), out ? 'ПЕСНЯ ВЫШЛА!' : 'СКОРО ПРЕМЬЕРА ПЕСНИ');
     setText($('release-status'), out ? 'СЛУШАЙТЕ НА ПЛОЩАДКАХ' : 'ПРЕСЕЙВЫ');
-    setText($('fan-clips').querySelector('h2'), out ? 'Снимайте ролики под «Окаянную»!' : 'Станьте частью премьеры!');
+    const fanClipsHeading = $('fan-clips')?.querySelector('h2');
+    const songTitle = release.title || 'Окаянная';
+    setText(fanClipsHeading, out ? `Снимайте ролики под «${songTitle === 'Окаянная' ? 'Окаянную' : songTitle}»!` : 'Станьте частью премьеры!');
     setText($('release-date'), out && Number.isFinite(actualTarget) ? `Дата релиза: ${new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', year: 'numeric' }).format(actualTarget)}` : formatDate(actualTarget));
     const listenHero = $('listen-hero');
     const note = $('release-listen-note');
