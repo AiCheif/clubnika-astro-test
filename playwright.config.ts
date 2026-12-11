@@ -1,4 +1,4 @@
-const BASE_PATH = process.env.E2E_BASE_PATH ?? '/clubnika-astro-test/'; // поставьте '/' если сайт в корне домена
+const BASE_PATH = process.env.E2E_BASE_PATH ?? '/'; // по умолчанию корень для тестов; переопределяется через E2E_BASE_PATH
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -72,10 +72,13 @@ export default defineConfig({
   ],
 
   /* Run your local dev server before starting the tests */
-webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4321',
+  webServer: {
+    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4321',
     url: `http://127.0.0.1:4321${BASE_PATH}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
+    env: {
+      ASTRO_BASE: BASE_PATH,
+    },
+    reuseExistingServer: false,
+    timeout: 120_000,
   },
 });

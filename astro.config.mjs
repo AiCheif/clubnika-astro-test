@@ -2,6 +2,6 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://aicheif.github.io',
-  base: '/clubnika-astro-test',
+  base: process.env.ASTRO_BASE || '/clubnika-astro-test',
   trailingSlash: 'always',
 });
