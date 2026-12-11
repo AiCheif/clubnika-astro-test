@@ -80,22 +80,26 @@ const ariaVk = `Смотреть «${tvCard.title}» в VK Видео`;
   <small class="site-tv-platform-label" hidden>Только YouTube</small>
 </a>
 
-<script>
+<script is:inline>
+(() => {
+  if (window.__clubnikaTvCardsBound) return;
+  window.__clubnikaTvCardsBound = true;
+
   function syncTvCards() {
-    const isVk = (window as any).NikaVideoPreference?.get?.() === 'vk';
-    document.querySelectorAll<HTMLAnchorElement>('[data-tv-card]').forEach((card) => {
+    const isVk = window.NikaVideoPreference?.get?.() === 'vk';
+    document.querySelectorAll('[data-tv-card]').forEach((card) => {
       const vkUrl = card.dataset.vkUrl || '';
-      const youtubeUrl = card.dataset.youtubeUrl || card.href;
-      const badge = card.querySelector<HTMLElement>('.site-tv-platform-label');
+      const youtubeUrl = card.dataset.youtubeUrl || card.getAttribute('href') || '';
+      const badge = card.querySelector('.site-tv-platform-label');
 
       if (isVk && vkUrl) {
-        card.href = vkUrl;
+        card.setAttribute('href', vkUrl);
         card.dataset.videoPlatform = 'vk';
         card.removeAttribute('data-video-player');
         if (card.dataset.ariaVk) card.setAttribute('aria-label', card.dataset.ariaVk);
         if (badge) badge.hidden = true;
       } else {
-        card.href = youtubeUrl;
+        card.setAttribute('href', youtubeUrl);
         card.dataset.videoPlatform = 'youtube';
         if (card.dataset.videoId) card.dataset.videoPlayer = 'always';
         if (card.dataset.ariaYoutube) card.setAttribute('aria-label', card.dataset.ariaYoutube);
@@ -110,4 +114,5 @@ const ariaVk = `Смотреть «${tvCard.title}» в VK Видео`;
   } else {
     syncTvCards();
   }
+})();
 </script>
