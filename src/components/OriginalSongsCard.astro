@@ -1,0 +1,126 @@
+---
+import { getCatalogOriginals, toClientOriginalItem } from '../lib/sanity-releases';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const songs = (await getCatalogOriginals()).map((item) => toClientOriginalItem(item, base));
+
+function getChipProps(song: ReturnType<typeof toClientOriginalItem>) {
+  if (song.isFeatured) {
+    return {
+      href: song.pageUrl || `${base}/release/`,
+      label: `✦ ${song.title}`,
+      isPremiere: true,
+      external: false,
+    };
+  }
+  if (song.hasDetailPage && song.pageUrl) {
+    return {
+      href: song.pageUrl,
+      label: song.title,
+      isPremiere: false,
+      external: false,
+    };
+  }
+  if (song.listenUrl) {
+    return {
+      href: song.listenUrl,
+      label: song.title,
+      isPremiere: false,
+      external: true,
+    };
+  }
+  if (song.slug === 'pismetso' || song.title === 'Письмецо') {
+    return {
+      href: `${base}/originals/#pismetso`,
+      label: song.title,
+      isPremiere: false,
+      external: false,
+    };
+  }
+  return {
+    href: song.slug ? `${base}/originals/#${encodeURIComponent(song.slug)}` : `${base}/originals/`,
+    label: song.title,
+    isPremiere: false,
+    external: false,
+  };
+}
+
+const chips = songs.map(getChipProps);
+const needsClientFallback = chips.length <= 1;
+---
+
+<section class="profile-card original-studio-card" id="my-music">
+  <div class="original-studio-header">
+    <div class="original-studio-copy">
+      <div class="eyebrow">
+        МОЁ ТВОРЧЕСТВО <span class="eq-bars is-playing" aria-hidden="true"><span></span><span></span><span></span></span>
+      </div>
+      <h2>Авторские песни</h2>
+      <p>В каждой мелодии — частичка моей души. Выберите любимую композицию и послушайте её на удобной площадке.</p>
+    </div>
+  </div>
+  <div class="original-studio-content">
+    <div id="original-chips" class="original-chips" aria-label="Авторские песни">
+      {chips.map((chip) => (
+        <a
+          class:list={['outline', { 'original-premiere-chip': chip.isPremiere }]}
+          href={chip.href}
+          target={chip.external ? '_blank' : undefined}
+          rel={chip.external ? 'noopener noreferrer' : undefined}
+        >
+          {chip.label}
+        </a>
+      ))}
+    </div>
+    <div class="program-divider" aria-hidden="true"><span></span><b>✦</b><span></span></div>
+    <div class="original-home-actions">
+      <a class="outline" href={`${base}/videos/?type=original`}>
+        <svg class="youtube-button-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033" />
+          <path d="m10 8 6 4-6 4z" fill="#fff" />
+        </svg>
+        <span>Слушать отрывки</span>
+      </a>
+      <a class="outline" href={`${base}/originals/`}>
+        <svg class="original-action-icon" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 5h13M3 10h9M3 15h6M17 17V5l4 2v3" />
+          <ellipse cx="14.5" cy="17" rx="2.5" ry="2" />
+        </svg>
+        <span>Весь каталог</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+{needsClientFallback && (
+  <script is:inline define:vars={{ base }}>
+    (() => {
+      const config = window.NikaSiteConfig;
+      const chipsEl = document.getElementById('original-chips');
+      if (!config || !chipsEl || chipsEl.children.length > 1) return;
+      const order = Array.isArray(config.originalSongOrder) ? config.originalSongOrder : [];
+      if (order.length <= 1) return;
+      const siteUrl = (path = '') =>
+        window.nikaUrl ? window.nikaUrl(path) : `${base}/${String(path).replace(/^\/+/, '')}`;
+      chipsEl.innerHTML = '';
+      for (const title of order) {
+        const isPremiere = Boolean(config.release && title === config.release.title);
+        const listenUrl = config.originalSongLinks?.[title] || '';
+        if (!isPremiere && !listenUrl && title !== 'Письмецо') continue;
+        const a = document.createElement('a');
+        a.className = isPremiere ? 'outline original-premiere-chip' : 'outline';
+        a.textContent = isPremiere ? `✦ ${title}` : title;
+        if (isPremiere) {
+          a.href = config.release?.pageUrl || siteUrl('release/');
+        } else if (listenUrl) {
+          a.href = listenUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        } else {
+          a.href = siteUrl('originals/#pismetso');
+        }
+        chipsEl.append(a);
+      }
+    })();
+  </script>
+)}
