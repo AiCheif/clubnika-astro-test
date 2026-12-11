@@ -79,6 +79,44 @@
     return true;
   }
 
+  function resolvePlatformIconDomain(label, url, explicitDomain) {
+    const direct = String(explicitDomain || '').trim();
+    if (direct) return direct;
+    const t = String(label || '').trim().toLowerCase();
+    const u = String(url || '').trim().toLowerCase();
+    if (t.includes('spotify') || u.includes('spotify.com')) return 'spotify';
+    if (t.includes('яндекс') || t.includes('yandex') || u.includes('yandex.')) return 'music.yandex.ru';
+    if (t.includes('vk') || t.includes('вк') || u.includes('vk.com') || u.includes('vk.ru')) return 'music.vk.com';
+    if (t.includes('apple') || u.includes('apple.com')) return 'music.apple.com';
+    if (t.includes('кион') || t.includes('kion') || t.includes('мтс') || t.includes('mts') || u.includes('mts.ru')) return 'music.mts.ru';
+    if (t.includes('звук') || t.includes('zvuk') || u.includes('zvuk.com')) return 'zvuk.com';
+    if (t.includes('youtube') || u.includes('youtube.com') || u.includes('youtu.be')) return 'music.youtube.com';
+    try {
+      const host = new URL(url).hostname.replace(/^www\./, '');
+      if (host && !host.includes('band.link')) return host;
+    } catch {}
+    return '';
+  }
+
+  function createPlatformIcon(label, url, explicitDomain, templates, nameKey) {
+    const templateIcon = templates.find(item => nameKey(item.textContent) === nameKey(label))?.querySelector('img, svg');
+    if (templateIcon) return templateIcon.cloneNode(true);
+    const domain = resolvePlatformIconDomain(label, url, explicitDomain);
+    if (!domain) return null;
+    if (domain === 'spotify') {
+      const wrap = document.createElement('span');
+      wrap.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><g fill="none" stroke="#191414" stroke-linecap="round"><path d="M5.5 9c4.6-1.6 9.2-1 13 1.3" stroke-width="2"/><path d="M6.5 12.5c3.9-1.1 7.7-.7 10.9 1.2" stroke-width="1.7"/><path d="M7.5 16c3.1-.8 6.1-.4 8.8 1.1" stroke-width="1.5"/></g></svg>';
+      return wrap.firstChild;
+    }
+    const img = document.createElement('img');
+    img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+    img.alt = '';
+    img.width = 24;
+    img.height = 24;
+    img.loading = 'lazy';
+    return img;
+  }
+
   if (release.title && $('release-title')) $('release-title').textContent = release.title;
   if ($('release-description')) $('release-description').textContent = originalDescription;
   if (release.cover) {
@@ -102,6 +140,7 @@
   const platformLinksEl = $('platform-links');
   const templates = presavePlatformsEl ? [...presavePlatformsEl.querySelectorAll('a')] : [];
   const nameKey = name => name.trim().toLowerCase();
+  if (platformLinksEl) platformLinksEl.innerHTML = '';
   for (const p of release.platforms || []) {
     const url = httpsUrl(p?.url);
     const label = (p?.name || p?.title || '').trim();
@@ -112,8 +151,8 @@
       a.href = url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      const icon = templates.find(item => nameKey(item.textContent) === nameKey(label))?.querySelector('img, svg');
-      if (icon) a.append(icon.cloneNode(true));
+      const icon = createPlatformIcon(label, url, p?.iconDomain, templates, nameKey);
+      if (icon) a.append(icon);
       a.append(label);
       platformLinksEl.append(a);
     }
@@ -149,7 +188,8 @@
   }
   const boostyPrerelease = httpsUrl(release.boostyPrerelease);
   if (boostyPrerelease && $('boosty-prerelease-link')) $('boosty-prerelease-link').href = boostyPrerelease;
-  const listen = httpsUrl(release.listenUrl) || platforms[0] || null;
+  const explicitListen = httpsUrl(release.listenUrl);
+  const listen = explicitListen || platforms[0] || null;
   const presaveHero = $('presave-hero');
   for (const id of ['presave-hero', 'presave-section', 'presave-hero-note', 'presave-platforms', 'presave-thanks']) {
     const el = $(id);
@@ -262,17 +302,25 @@
     const listenHero = $('listen-hero');
     const note = $('release-listen-note');
     if (out) {
-      $('release-description').textContent = release.releasedDescription || (listen
-        ? 'Песня уже на площадках — слушайте, сохраняйте и делитесь с друзьями! Спасибо, что вы рядом! 🍓'
-        : 'Премьера состоялась! Спасибо, что вы рядом и разделяете этот момент со мной. 🍓');
-      document.title = `${release.title || 'Окаянная'} — Ника Моисеева | Песня вышла`;
-      const url = (hasPlatformButtons && presave) || listen || presave;
-      listenHero.hidden = !url;
-      if (url) listenHero.href = url;
-      else listenHero.removeAttribute('href');
-      listenHero.textContent = hasPlatformButtons && presave ? 'BandLink ↗' : listen ? 'Слушать песню ↗' : 'Слушать на BandLink ↗';
-      note.hidden = hasPlatformButtons || !!listen || !presave;
-      note.textContent = note.hidden ? '' : 'Выберите любимую музыкальную площадку на BandLink.';
+      if ($('release-description')) {
+        $('release-description').textContent = release.releasedDescription || (listen
+          ? 'Песня уже на площадках — слушайте, сохраняйте и делитесь с друзьями! Спасибо, что вы рядом! 🍓'
+          : 'Премьера состоялась! Спасибо, что вы рядом и разделяете этот момент со мной. 🍓');
+      }
+      document.title = `${songTitle} — Ника Моисеева | Песня вышла`;
+      const url = hasPlatformButtons ? (explicitListen || presave || null) : (listen || presave);
+      if (listenHero) {
+        listenHero.hidden = !url;
+        if (url) listenHero.href = url;
+        else listenHero.removeAttribute('href');
+        listenHero.textContent = hasPlatformButtons
+          ? (explicitListen ? 'Все площадки ↗' : 'BandLink ↗')
+          : (listen ? 'Слушать песню ↗' : 'Слушать на BandLink ↗');
+      }
+      if (note) {
+        note.hidden = hasPlatformButtons || !!listen || !presave;
+        note.textContent = note.hidden ? '' : 'Выберите любимую музыкальную площадку на BandLink.';
+      }
     } else {
       $('release-description').textContent = originalDescription;
       document.title = originalTitle;

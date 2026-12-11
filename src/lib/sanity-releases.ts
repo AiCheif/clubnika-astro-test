@@ -9,6 +9,7 @@ export interface PresavePlatform {
 export interface ListenPlatform {
   title: string;
   url: string;
+  iconDomain?: string;
 }
 
 export interface ReleaseSnippets {
@@ -144,6 +145,25 @@ const FALLBACK_RELEASES: ReleaseData[] = [
   },
 ];
 
+export function resolvePlatformIconDomain(title: string, url: string, explicitDomain?: string): string {
+  const direct = String(explicitDomain ?? '').trim();
+  if (direct) return direct;
+  const t = String(title ?? '').trim().toLowerCase();
+  const u = String(url ?? '').trim().toLowerCase();
+  if (t.includes('spotify') || u.includes('spotify.com')) return 'spotify';
+  if (t.includes('яндекс') || t.includes('yandex') || u.includes('yandex.')) return 'music.yandex.ru';
+  if (t.includes('vk') || t.includes('вк') || u.includes('vk.com') || u.includes('vk.ru')) return 'music.vk.com';
+  if (t.includes('apple') || u.includes('apple.com')) return 'music.apple.com';
+  if (t.includes('кион') || t.includes('kion') || t.includes('мтс') || t.includes('mts') || u.includes('mts.ru')) return 'music.mts.ru';
+  if (t.includes('звук') || t.includes('zvuk') || u.includes('zvuk.com')) return 'zvuk.com';
+  if (t.includes('youtube') || u.includes('youtube.com') || u.includes('youtu.be')) return 'music.youtube.com';
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    if (host && !host.includes('band.link')) return host;
+  } catch {}
+  return '';
+}
+
 function cleanSlug(raw: unknown): string {
   return String(raw ?? '')
     .trim()
@@ -198,10 +218,16 @@ function normalizeSanityRelease(raw: any): ReleaseData | null {
   const platforms: ListenPlatform[] = Array.isArray(raw.platforms)
     ? raw.platforms
         .filter((p: any) => p && typeof p.title === 'string' && typeof p.url === 'string' && p.url.trim())
-        .map((p: any) => ({
-          title: p.title.trim(),
-          url: p.url.trim(),
-        }))
+        .map((p: any) => {
+          const title = p.title.trim();
+          const url = p.url.trim();
+          const iconDomain = resolvePlatformIconDomain(title, url, typeof p.iconDomain === 'string' ? p.iconDomain : undefined);
+          return {
+            title,
+            url,
+            ...(iconDomain ? { iconDomain } : {}),
+          };
+        })
     : [];
 
   const hashtagRaw = typeof raw.hashtag === 'string' && raw.hashtag.trim() ? raw.hashtag.trim() : '#ПоёмСНикой';
