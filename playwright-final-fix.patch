@@ -1,0 +1,60 @@
+diff --git a/tests/smoke.spec.ts b/tests/smoke.spec.ts
+--- a/tests/smoke.spec.ts
++++ b/tests/smoke.spec.ts
+@@ -68,10 +68,15 @@
+     );
+     expect(overflowPx, `Горизонтальный скролл на ${route} (+${overflowPx}px)`).toBeLessThanOrEqual(1);
+ 
+-    // Все видимые изображения реально загрузились
++    // Все загруженные и видимые изображения не должны быть битыми
++    // (отложенные loading="lazy" за пределами экрана/карусели имеют complete === false до прокрутки — это норма)
+     const brokenImages = await page.evaluate(() =>
+       Array.from(document.images)
+-        .filter((img) => img.offsetParent !== null && (!img.complete || img.naturalWidth === 0))
++        .filter((img) => {
++          if (img.offsetParent === null) return false;
++          if (img.complete) return img.naturalWidth === 0;
++          return img.loading !== 'lazy';
++        })
+         .map((img) => img.src)
+     );
+     expect(brokenImages, `Битые изображения на ${route}`).toEqual([]);
+diff --git a/src/pages/songs.astro b/src/pages/songs.astro
+--- a/src/pages/songs.astro
++++ b/src/pages/songs.astro
+@@ -51,7 +51,7 @@
+   <section id="catalog" class="catalog">
+     <div class="sectionhead">
+       <div>
+-        <h2>{songsPage.catalogTitle}</h2>
++        <h1>{songsPage.catalogTitle}</h1>
+         {songsPage.catalogIntro && <p class="catalog-intro">{songsPage.catalogIntro}</p>}
+       </div>
+       <button type="button" id="random-mobile" class="outline random-mobile-btn">
+diff --git a/public/css/songs.css b/public/css/songs.css
+--- a/public/css/songs.css
++++ b/public/css/songs.css
+@@ -22,6 +22,7 @@
+   margin-bottom: 18px;
+ }
+ 
++#catalog .sectionhead h1,
+ #catalog .sectionhead h2 {
+   font-family: var(--font-serif);
+   font-weight: 600;
+diff --git a/public/js/site-sanity-preview.js b/public/js/site-sanity-preview.js
+--- a/public/js/site-sanity-preview.js
++++ b/public/js/site-sanity-preview.js
+@@ -633,9 +633,9 @@
+ 
+     const headBox = document.querySelector('#catalog .sectionhead > div');
+     if (headBox) {
+-      const h2 = headBox.querySelector('h2');
+-      if (h2 && typeof doc.catalogTitle === 'string' && doc.catalogTitle.trim()) {
+-        h2.textContent = doc.catalogTitle.trim();
++      const heading = headBox.querySelector('h1, h2');
++      if (heading && typeof doc.catalogTitle === 'string' && doc.catalogTitle.trim()) {
++        heading.textContent = doc.catalogTitle.trim();
+       }
+       let intro = headBox.querySelector('.catalog-intro');
+       const introText = typeof doc.catalogIntro === 'string' ? doc.catalogIntro.trim() : '';

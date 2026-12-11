@@ -68,10 +68,15 @@ for (const route of CORE_ROUTES) {
     );
     expect(overflowPx, `Горизонтальный скролл на ${route} (+${overflowPx}px)`).toBeLessThanOrEqual(1);
 
-    // Все видимые изображения реально загрузились
+    // Все загруженные и видимые изображения не должны быть битыми
+    // (отложенные loading="lazy" за пределами экрана/карусели имеют complete === false до прокрутки — это норма)
     const brokenImages = await page.evaluate(() =>
       Array.from(document.images)
-        .filter((img) => img.offsetParent !== null && (!img.complete || img.naturalWidth === 0))
+        .filter((img) => {
+          if (img.offsetParent === null) return false;
+          if (img.complete) return img.naturalWidth === 0;
+          return img.loading !== 'lazy';
+        })
         .map((img) => img.src)
     );
     expect(brokenImages, `Битые изображения на ${route}`).toEqual([]);

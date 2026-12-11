@@ -633,9 +633,9 @@
 
     const headBox = document.querySelector('#catalog .sectionhead > div');
     if (headBox) {
-      const h2 = headBox.querySelector('h2');
-      if (h2 && typeof doc.catalogTitle === 'string' && doc.catalogTitle.trim()) {
-        h2.textContent = doc.catalogTitle.trim();
+      const heading = headBox.querySelector('h1, h2');
+      if (heading && typeof doc.catalogTitle === 'string' && doc.catalogTitle.trim()) {
+        heading.textContent = doc.catalogTitle.trim();
       }
       let intro = headBox.querySelector('.catalog-intro');
       const introText = typeof doc.catalogIntro === 'string' ? doc.catalogIntro.trim() : '';
