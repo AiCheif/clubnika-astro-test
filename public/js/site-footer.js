@@ -2,6 +2,8 @@
 (() => {
   const config = window.NikaSiteConfig, script = document.currentScript, main = document.querySelector('main');
   if (!config || !main) return;
+  const rootUrl = script?.src ? new URL('../', script.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
 
   const titleOverrides = {
     'stream-platforms': 'Прямые эфиры',
@@ -87,7 +89,7 @@ if (!script.previousElementSibling?.matches('footer.wrap')) {
 
     async function refresh() {
       try {
-        const response = await fetch('./data/live.json', { cache: 'no-store' });
+        const response = await fetch(siteUrl('data/live.json'), { cache: 'no-store' });
         if (!response.ok) return;
         const data = await response.json();
         const live = data.status === 'live' && Date.parse(data.liveUntil) > Date.now();

@@ -156,14 +156,19 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
     await expect(feedbackBtn).toBeVisible();
     await expect(shareBtn).toBeVisible();
 
+    // Закрываем баннер cookie, если он перекрывает футер в чистом профиле браузера
+    const cookieDismiss = page.locator('.cookie-consent button[data-choice="no"]');
+    if (await cookieDismiss.isVisible()) {
+      await cookieDismiss.click();
+      await expect(page.locator('.cookie-consent')).toBeHidden();
+    }
+
     // Кнопка обратной связи имеет aria-haspopup="dialog" — проверяем открытие диалога
     await feedbackBtn.click();
-    const openDialog = page.locator('dialog[open]').first();
-    if ((await openDialog.count()) > 0) {
-      await expect(openDialog).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(openDialog).toBeHidden();
-    }
+    const openDialog = page.locator('dialog.site-feedback[open], dialog[open]').first();
+    await expect(openDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(openDialog).toBeHidden();
 
     expect(jsErrors).toEqual([]);
   });

@@ -1,0 +1,60 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Layout
+  title="Страница не найдена — Ника Моисеева"
+  description="Запрошенная страница не найдена или была перемещена."
+  page="404"
+  bodyClass="site-unified-panels not-found-page"
+  blocks={{
+    showPremiere: false,
+    showLiveCountdown: false,
+    showPlatformLinks: false,
+    showCommentFloat: false,
+  }}
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, follow">
+    <style is:inline>
+      .not-found-card {
+        max-width: 640px;
+        margin: clamp(32px, 8vh, 88px) auto;
+        padding: clamp(28px, 5vw, 48px);
+        text-align: center;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: var(--panel);
+      }
+      .not-found-card h1 {
+        margin: 12px 0 14px;
+        font-family: var(--font-serif);
+        font-size: clamp(32px, 6vw, 48px);
+        line-height: 1.15;
+      }
+      .not-found-card p {
+        margin: 0 auto 24px;
+        max-width: 46ch;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .not-found-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+    </style>
+  </Fragment>
+
+  <section class="not-found-card" aria-labelledby="not-found-title">
+    <div class="eyebrow">ОШИБКА 404</div>
+    <h1 id="not-found-title">Страница не найдена</h1>
+    <p>Похоже, эта ссылка устарела или была введена с опечаткой. Можно вернуться на главную или заглянуть в репертуар.</p>
+    <div class="not-found-actions">
+      <a class="primary" href={`${base}/`} data-home-link>На главную</a>
+      <a class="outline" href={`${base}/songs/`}>Открыть репертуар</a>
+    </div>
+  </section>
+</Layout>

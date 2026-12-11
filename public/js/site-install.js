@@ -1,5 +1,7 @@
 /* Shared, non-blocking PWA installation invitation. */
 (() => {
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
   const key = 'clubnika-install-';
   const month = 30 * 24 * 60 * 60 * 1000;
   const demo = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && new URLSearchParams(location.search).get('installDemo') === '1';
@@ -54,7 +56,7 @@
   function init() {
     if (document.getElementById('site-install-banner') || installed) return;
     const style = document.createElement('link');
-    style.rel = 'stylesheet'; style.href = './css/site-install.css?v=1'; document.head.append(style);
+    style.rel = 'stylesheet'; style.href = siteUrl('css/site-install.css?v=1'); document.head.append(style);
     const icon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3M11 18h2"/></svg>';
     const settings = document.querySelector('.site-settings-controls');
     const footer = document.querySelector('.footer-actions');
@@ -66,7 +68,7 @@
       parent.append(button); links.push(button);
     }
     window.dispatchEvent(new Event('clubnika:install-link-change'));
-    document.body.insertAdjacentHTML('beforeend', `<aside id="site-install-banner" class="site-install-banner" aria-label="Установка приложения" hidden><img src="img/icons/icon-192.png" width="44" height="44" alt=""><div class="site-install-copy"><strong>Клубничка всегда рядом!</strong><p id="site-install-message" aria-live="polite"></p></div><div class="site-install-actions"><button type="button" class="site-install-action">Установить</button><button type="button" class="site-install-close" aria-label="Закрыть подсказку">×</button></div></aside>`);
+    document.body.insertAdjacentHTML('beforeend', `<aside id="site-install-banner" class="site-install-banner" aria-label="Установка приложения" hidden><img src="${siteUrl('img/icons/icon-192.png')}" width="44" height="44" alt=""><div class="site-install-copy"><strong>Клубничка всегда рядом!</strong><p id="site-install-message" aria-live="polite"></p></div><div class="site-install-actions"><button type="button" class="site-install-action">Установить</button><button type="button" class="site-install-close" aria-label="Закрыть подсказку">×</button></div></aside>`);
     banner = document.getElementById('site-install-banner'); action = banner.querySelector('.site-install-action'); message = banner.querySelector('#site-install-message');
     banner.querySelector('.site-install-close').addEventListener('click', () => { write('dismissed', Date.now()); hide(); });
     action.addEventListener('click', async () => {
@@ -81,7 +83,7 @@
       action.textContent = 'Понятно';
       instructions = true;
     });
-    const checkLive = () => fetch('./data/live.json', { cache: 'no-store' }).then(response => { if (!response.ok) throw Error(); return response.json(); }).then(refreshLive).catch(() => {});
+    const checkLive = () => fetch(siteUrl('data/live.json'), { cache: 'no-store' }).then(response => { if (!response.ok) throw Error(); return response.json(); }).then(refreshLive).catch(() => {});
     checkLive();
     setInterval(checkLive, 60000);
     setTimeout(() => { ready = true; if (demo) live = false; maybeOffer(); }, demo ? 300 : 8000);

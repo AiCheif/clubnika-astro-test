@@ -1,4 +1,6 @@
 (() => {
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
   const track = document.getElementById('fan-curated-track');
   if (!track) return;
   const status = document.getElementById('fan-curated-status');
@@ -16,7 +18,7 @@
   };
   async function load() {
     try {
-      const response = await fetch('data/release-featured.json', { cache: 'no-cache' });
+      const response = await fetch(siteUrl('data/release-featured.json'), { cache: 'no-cache' });
       if (!response.ok) throw new Error('Unable to load featured remixes');
       const items = await response.json();
       const cards = document.createDocumentFragment();

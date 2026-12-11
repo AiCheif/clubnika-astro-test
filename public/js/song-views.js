@@ -1,4 +1,6 @@
 (() => {
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
   const block = document.getElementById('song-popularity');
   if (!block) return;
   const ids = kind => (block.dataset[kind + 'Ids'] || '').split(',').filter(Boolean);
@@ -31,7 +33,7 @@
     block.hidden = !valid(youtube)&&!valid(vk);
   }
   update();
-  if (vkIds.length) fetch('data/vk-clips.json',{cache:'no-cache'}).then(response => {
+  if (vkIds.length) fetch(siteUrl('data/vk-clips.json'),{cache:'no-cache'}).then(response => {
     if (!response.ok) throw Error('VK catalog unavailable');
     return response.json();
   }).then(catalog => { vk = sum(catalog.items,vkIds); update(); }).catch(() => {});

@@ -1,5 +1,7 @@
 (() => {
-  const SOCIAL_STATS_URL = './data/release-social.json';
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
+  const SOCIAL_STATS_URL = siteUrl('data/release-social.json');
 
   const goals = [
     { views: 10000, name: 'Клубничный старт', icon: '🍓' },
@@ -264,7 +266,7 @@
 
   async function fetchYouTube() {
     try {
-      const res = await fetch('./data/release-youtube.json', { cache: 'no-cache' });
+      const res = await fetch(siteUrl('data/release-youtube.json'), { cache: 'no-cache' });
       if (!res.ok) return null;
       const data = await res.json();
       if (!data.stats || !Number.isFinite(data.stats.views) || !Number.isFinite(data.stats.videoCount)) return null;

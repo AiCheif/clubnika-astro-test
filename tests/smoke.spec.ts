@@ -16,7 +16,11 @@ async function collectErrors(page: Page) {
   const failedRequests: string[] = [];
 
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    // Сетевые ошибки локального сервера и Sanity CDN отслеживаются с точным URL в failedRequests
+    if (/^Failed to load resource:/i.test(text)) return;
+    consoleErrors.push(text);
   });
   page.on('pageerror', (err) => {
     pageErrors.push(err.message);
@@ -25,7 +29,12 @@ async function collectErrors(page: Page) {
     const status = res.status();
     const url = res.url();
     // Проверяем локальные ассеты и картинки Sanity CDN
-    if (status >= 400 && (url.startsWith('http://localhost:4321') || url.includes('cdn.sanity.io'))) {
+    if (
+      status >= 400 &&
+      (url.startsWith('http://127.0.0.1:4321') ||
+        url.startsWith('http://localhost:4321') ||
+        url.includes('cdn.sanity.io'))
+    ) {
       failedRequests.push(`${status} ${url}`);
     }
   });
@@ -96,5 +105,5 @@ test('Отдельные страницы релизов /originals/{slug}/ от
 test('Страница 404 корректно отдаётся и содержит ссылку на главную', async ({ page }) => {
   const res = await page.goto('/non-existent-page-check-404/');
   expect(res?.status()).toBe(404);
-  await expect(page.locator('a[href="/"]').first()).toBeVisible();
+  await expect(page.locator('a[href="/"], main a[data-home-link]').first()).toBeVisible();
 });

@@ -1,4 +1,6 @@
 (() => {
+  const rootUrl = document.currentScript?.src ? new URL('../', document.currentScript.src) : new URL('./', location.href);
+  const siteUrl = (path = '') => window.nikaUrl ? window.nikaUrl(path) : new URL(String(path).replace(/^\/+/, ''), rootUrl).href;
   const panel = document.getElementById('moments');
   if (!panel) return;
   const search = document.getElementById('moments-search');
@@ -189,8 +191,8 @@
     count.textContent = 'Загрузка моментов…';
     try {
       const [response, vkData] = await Promise.all([
-        fetch('data/stream-highlights.json', {cache: 'no-cache'}),
-        fetch('data/vk-highlight-links.json', {cache: 'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(()=>null)
+        fetch(siteUrl('data/stream-highlights.json'), {cache: 'no-cache'}),
+        fetch(siteUrl('data/vk-highlight-links.json'), {cache: 'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(()=>null)
       ]);
       if(Array.isArray(vkData?.links)){
         for(const m of vkData.links){
@@ -227,7 +229,7 @@
     if (!isPrivateUrl || privateApi || privateLoading) return;
     privateLoading = true;
     try {
-      const mod = await import('./stream-highlights-private.js?v=3');
+      const mod = await import(siteUrl('js/stream-highlights-private.js?v=3'));
       privateApi = await mod.initHighlightsPrivate({
         panel,
         getItems: () => items,
