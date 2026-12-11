@@ -13,8 +13,7 @@ export function formatStatCount(num: number): string {
 function sumViews(list: unknown): number {
   if (!Array.isArray(list)) return 0;
   return list.reduce((sum, item) => {
-    const rec = item as { views?: unknown; catalog_views?: unknown } | null;
-    const v = Number(rec?.views ?? rec?.catalog_views);
+    const v = Number((item as { views?: unknown; catalog_views?: unknown })?.views ?? (item as { catalog_views?: unknown })?.catalog_views);
     return sum + (Number.isFinite(v) && v > 0 ? v : 0);
   }, 0);
 }
@@ -31,20 +30,14 @@ function readYoutubeViews(): number {
 }
 
 function readVkViews(): number {
-  const candidates = ['public/data/vk-clips.json', 'public/data/vk-shorts.json'];
-  for (const rel of candidates) {
-    try {
-      const file = path.resolve(rel);
-      if (!fs.existsSync(file)) continue;
-      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const list = Array.isArray(raw) ? raw : raw?.items;
-      const total = sumViews(list);
-      if (total > 0) return total;
-    } catch {
-      // ignore and try next candidate
-    }
+  try {
+    const file = path.resolve('public/data/vk-clips.json');
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const list = Array.isArray(raw) ? raw : raw?.items;
+    return sumViews(list);
+  } catch {
+    return 0;
   }
-  return 0;
 }
 
 function readYandexListeners(): number {
