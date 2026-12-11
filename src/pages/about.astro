@@ -1,11 +1,21 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getAboutPage } from '../lib/sanity-about';
+import { getVideosPage } from '../lib/sanity-videos-page';
 import TvAppearanceCard from '../components/TvAppearanceCard.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const about = await getAboutPage(base);
+const [about, videosPage] = await Promise.all([
+  getAboutPage(base),
+  getVideosPage(base),
+]);
 const galleryHref = `${base}/about/gallery/`;
+const showGalleryBtn =
+  about.showGallery &&
+  about.photos.length > 0 &&
+  !about.heroActions.some(
+    (action) => action.href.replace(/\/+$/, '') === galleryHref.replace(/\/+$/, '')
+  );
 ---
 <Layout
   title={about.seo.title}
@@ -18,15 +28,20 @@ const galleryHref = `${base}/about/gallery/`;
   blocks={about.blocks}
 >
   <Fragment slot="head">
+    <link rel="stylesheet" href={`${base}/css/shorts.css?v=5`}>
+    <link rel="stylesheet" href={`${base}/css/performances.css?v=13`}>
+    <link rel="stylesheet" href={`${base}/css/stream-highlights.css?v=3`}>
     <link rel="stylesheet" href={`${base}/css/site-video-player.css?v=6`}>
+    <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>
     <link rel="stylesheet" href={`${base}/css/about.css?v=1`}>
     <style is:inline>
       .about-page .about-feature-pair{grid-template-columns:minmax(0,1fr)}
-      .about-page .about-top-nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
       .about-page #about-shorts .about-shorts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:860px;margin-inline:auto}
       .about-page #about-shorts .about-short{min-width:0;display:flex;flex-direction:column;gap:6px}
       .about-page #about-shorts .about-short-preview{position:relative;display:block;width:100%;max-width:210px;max-height:none;aspect-ratio:9/16;margin-inline:auto;overflow:hidden}
       .about-page #about-shorts .about-short-preview img{width:100%;height:100%;object-fit:cover}
+      .about-page .about-moments-host{padding:0;margin:18px 0 0;max-width:none;width:100%}
+      .about-page #moments{margin:0}
       @media(max-width:640px){
         .about-page #about-shorts .about-shorts{grid-template-columns:minmax(0,1fr);gap:8px}
         .about-page #about-shorts .about-short{display:grid;grid-template-columns:92px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:4px 12px;text-align:left;align-items:center}
@@ -35,7 +50,7 @@ const galleryHref = `${base}/about/gallery/`;
         .about-page #about-shorts .about-short>small{align-self:start}
       }
     </style>
-    <script is:inline define:vars={{ base }}>if(location.hash==="#catalog")location.replace(`${base}/songs/`);</script>
+    <script is:inline define:vars={{ base }}>if(location.hash==="#catalog")location.replace(`${base}/songs/`);if(location.hash==="#gallery")location.replace(`${base}/about/gallery/`);</script>
     <script is:inline type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -43,8 +58,8 @@ const galleryHref = `${base}/about/gallery/`;
         {
           "@type": "Person",
           "@id": "https://aicheif.github.io/Clubnika/#nika",
-          "name": "РќРёРєР° РњРѕРёСЃРµРµРІР°",
-          "jobTitle": "РџРµРІРёС†Р°",
+          "name": "Ника Моисеева",
+          "jobTitle": "Певица",
           "url": "https://aicheif.github.io/Clubnika/about/",
           "image": "https://aicheif.github.io/Clubnika/img/photo_2026-11-22_14-20-12.jpg",
           "sameAs": [
@@ -60,7 +75,7 @@ const galleryHref = `${base}/about/gallery/`;
           "@type": "WebSite",
           "@id": "https://aicheif.github.io/Clubnika/#website",
           "url": "https://aicheif.github.io/Clubnika/",
-          "name": "РќРёРєР° РњРѕРёСЃРµРµРІР°",
+          "name": "Ника Моисеева",
           "inLanguage": "ru",
           "publisher": {
             "@id": "https://aicheif.github.io/Clubnika/#nika"
@@ -70,7 +85,7 @@ const galleryHref = `${base}/about/gallery/`;
           "@type": "ProfilePage",
           "@id": "https://aicheif.github.io/Clubnika/about/#webpage",
           "url": "https://aicheif.github.io/Clubnika/about/",
-          "name": "Рћ РќРёРєРµ РњРѕРёСЃРµРµРІРѕР№",
+          "name": "О Нике Моисеевой",
           "inLanguage": "ru",
           "mainEntity": {
             "@id": "https://aicheif.github.io/Clubnika/#nika"
@@ -84,13 +99,6 @@ const galleryHref = `${base}/about/gallery/`;
     </script>
   </Fragment>
 
-  <nav class="about-top-nav" aria-label="Р Р°Р·РґРµР»С‹ СЃС‚СЂР°РЅРёС†С‹ В«РћР±Рѕ РјРЅРµВ»">
-    <a class="outline" href="#about-shorts">{about.shortsTitle || 'Р’РёРґРµРѕ'}</a>
-    {about.showGallery && about.photos.length > 0 && (
-      <a class="outline" href={galleryHref}>{about.galleryTitle || 'Р¤РѕС‚РѕРіР°Р»РµСЂРµСЏ'} в†’</a>
-    )}
-  </nav>
-
   <section class="hero">
     <div class="about-copy">
       {about.heroEyebrow && <div class="eyebrow">{about.heroEyebrow}</div>}
@@ -98,7 +106,7 @@ const galleryHref = `${base}/about/gallery/`;
       {about.heroParagraphs.map((paragraph) => (
         <p>{paragraph}</p>
       ))}
-      {about.heroActions.length > 0 && (
+      {(about.heroActions.length > 0 || showGalleryBtn) && (
         <div class="about-actions">
           {about.heroActions.map((action) => (
             <a
@@ -110,6 +118,11 @@ const galleryHref = `${base}/about/gallery/`;
               {action.label}
             </a>
           ))}
+          {showGalleryBtn && (
+            <a class="outline" href={galleryHref}>
+              {about.galleryTitle || 'Фотографии'}
+            </a>
+          )}
         </div>
       )}
     </div>
@@ -136,7 +149,7 @@ const galleryHref = `${base}/about/gallery/`;
                   alt=""
                   loading="lazy"
                 />
-                <span class="tv-play" aria-hidden="true">в–¶</span>
+                <span class="tv-play" aria-hidden="true">▶</span>
               </span>
               <strong>{item.title}</strong>
               <small>{item.subtitle}</small>
@@ -146,4 +159,42 @@ const galleryHref = `${base}/about/gallery/`;
       </section>
     </div>
   )}
+
+  <div class="about-moments-host shorts-page" data-reveal>
+    <section class="shorts-section moments-section" id="moments">
+      <div class="sectionhead">
+        <div>
+          {videosPage.moments.eyebrow && <div class="eyebrow">{videosPage.moments.eyebrow}</div>}
+          <h2>{videosPage.moments.title}</h2>
+          {videosPage.moments.description && <p>{videosPage.moments.description}</p>}
+        </div>
+        <div class="shorts-total" id="moments-total" hidden>
+          <strong></strong>
+          <span>{videosPage.moments.totalLabel}</span>
+        </div>
+      </div>
+      <div class="shorts-controls">
+        <div class="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="moments-search" type="search" placeholder="Найти интересный момент" aria-label="Поиск моментов эфиров">
+        </div>
+      </div>
+      <div class="filters" id="moments-filters" aria-label="Категория момента">
+        <button type="button" class="active" data-filter="all" aria-pressed="true">Все</button>
+        <button type="button" class="filter-btn" data-filter="funny" aria-pressed="false">Смешные</button>
+        <button type="button" class="filter-btn" data-filter="curious" aria-pressed="false">Курьёзы</button>
+        <button type="button" class="filter-btn" data-filter="performance" aria-pressed="false">Во время песни</button>
+        <button type="button" class="filter-btn" data-filter="story" aria-pressed="false">Истории</button>
+        <button type="button" class="filter-btn" data-filter="touching" aria-pressed="false">Трогательные</button>
+      </div>
+      <p class="shorts-count" id="moments-count" role="status">Загрузка моментов…</p>
+      <div class="moments-list" id="moments-grid" aria-label="Интересные моменты эфиров"></div>
+      <button type="button" class="performance-more" id="moments-more" hidden>Показать ещё</button>
+    </section>
+  </div>
+
+  <Fragment slot="after-footer">
+    <script is:inline src={`${base}/js/stream-highlights.js?v=9`}></script>
+    <script is:inline src={`${base}/js/video-analytics.js?v=2`} defer></script>
+  </Fragment>
 </Layout>

@@ -4,8 +4,8 @@ import { getAboutPage } from '../../lib/sanity-about';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const about = await getAboutPage(base);
-const galleryTitle = about.galleryTitle || 'Р¤РѕС‚РѕРіР°Р»РµСЂРµСЏ';
-const pageTitle = `${galleryTitle} вЂ” ${about.heroTitle} вЂ” РќРёРєР° РњРѕРёСЃРµРµРІР°`;
+const galleryTitle = about.galleryTitle || 'Фотографии';
+const pageTitle = `${galleryTitle} — ${about.heroTitle} — Ника Моисеева`;
 ---
 <Layout
   title={pageTitle}
@@ -26,8 +26,8 @@ const pageTitle = `${galleryTitle} вЂ” ${about.heroTitle} вЂ” РќРёР
     </style>
   </Fragment>
 
-  <nav class="gallery-top-nav" aria-label="РќР°РІРёРіР°С†РёСЏ РїРѕ СЂР°Р·РґРµР»Сѓ В«РћР±Рѕ РјРЅРµВ»">
-    <a class="outline" href={`${base}/about/`}>в†ђ РќР°Р·Р°Рґ РІ В«РћР±Рѕ РјРЅРµВ»</a>
+  <nav class="gallery-top-nav" aria-label="Навигация по разделу «Обо мне»">
+    <a class="outline" href={`${base}/about/`}>← Назад в «Обо мне»</a>
   </nav>
 
   <section class="gallery-hero">
@@ -47,6 +47,6 @@ const pageTitle = `${galleryTitle} вЂ” ${about.heroTitle} вЂ” РќРёР
       </div>
     </section>
   ) : (
-    <p class="gallery-empty">Р¤РѕС‚РѕРіСЂР°С„РёРё РїРѕРєР° РЅРµ РґРѕР±Р°РІР»РµРЅС‹.</p>
+    <p class="gallery-empty">Фотографии пока не добавлены.</p>
   )}
 </Layout>
