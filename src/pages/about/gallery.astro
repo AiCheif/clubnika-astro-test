@@ -1,0 +1,52 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getAboutPage } from '../../lib/sanity-about';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const about = await getAboutPage(base);
+const galleryTitle = about.galleryTitle || 'Р¤РѕС‚РѕРіР°Р»РµСЂРµСЏ';
+const pageTitle = `${galleryTitle} вЂ” ${about.heroTitle} вЂ” РќРёРєР° РњРѕРёСЃРµРµРІР°`;
+---
+<Layout
+  title={pageTitle}
+  description={about.seo.description}
+  ogTitle={pageTitle}
+  ogDescription={about.seo.description}
+  ogImage={about.photos[0]?.fullSrc || about.seo.ogImage}
+  page="about"
+  bodyClass="site-unified-panels about-page about-gallery-page"
+  blocks={about.blocks}
+>
+  <Fragment slot="head">
+    <link rel="stylesheet" href={`${base}/css/about.css?v=1`}>
+    <style is:inline>
+      .about-gallery-page .gallery-top-nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+      .about-gallery-page .gallery-hero{margin:0 0 24px}
+      .about-gallery-page .gallery-empty{color:var(--muted)}
+    </style>
+  </Fragment>
+
+  <nav class="gallery-top-nav" aria-label="РќР°РІРёРіР°С†РёСЏ РїРѕ СЂР°Р·РґРµР»Сѓ В«РћР±Рѕ РјРЅРµВ»">
+    <a class="outline" href={`${base}/about/`}>в†ђ РќР°Р·Р°Рґ РІ В«РћР±Рѕ РјРЅРµВ»</a>
+  </nav>
+
+  <section class="gallery-hero">
+    {about.heroEyebrow && <div class="eyebrow">{about.heroEyebrow}</div>}
+    <h1>{galleryTitle}</h1>
+  </section>
+
+  {about.showGallery && about.photos.length > 0 ? (
+    <section class="feature-section" id="gallery">
+      <div class="about-gallery" data-stagger>
+        {about.photos.map((photo) => (
+          <a data-spotlight href={photo.fullSrc} target="_blank" rel="noopener">
+            <img src={photo.thumbSrc} alt={photo.caption} loading="lazy" />
+            {photo.caption && <span>{photo.caption}</span>}
+          </a>
+        ))}
+      </div>
+    </section>
+  ) : (
+    <p class="gallery-empty">Р¤РѕС‚РѕРіСЂР°С„РёРё РїРѕРєР° РЅРµ РґРѕР±Р°РІР»РµРЅС‹.</p>
+  )}
+</Layout>
