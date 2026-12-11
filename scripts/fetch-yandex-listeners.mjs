@@ -26,9 +26,18 @@ if (!Number.isFinite(listeners) || listeners <= 0) {
   process.exit(0);
 }
 
+const nextListeners = Math.round(listeners);
+try {
+  const prev = JSON.parse(await fs.readFile(OUT_FILE, 'utf8'));
+  if (Number(prev?.lastMonthListeners) === nextListeners) {
+    console.log('Yandex Music listeners unchanged:', nextListeners);
+    process.exit(0);
+  }
+} catch {}
+
 const payload = {
   artistId: String(ARTIST_ID),
-  lastMonthListeners: Math.round(listeners),
+  lastMonthListeners: nextListeners,
   updatedAt: new Date().toISOString().slice(0, 10),
 };
 
