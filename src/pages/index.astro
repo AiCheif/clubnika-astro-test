@@ -111,10 +111,7 @@ const heroPhotosJson = JSON.stringify(home.photos).replace(/</g, '\\u003c');
                   <svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C11 2 5 7 6 16l-3 5M6 16c8 2 14-4 14-13ZM6 16 15 7M10 12l5 .5"/></svg>
                 )}
                 {stat.icon === 'youtube' && (
-                  <>
-                    <svg class="hero-platform-logo" data-stat-icon="youtube" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
-                    <svg class="hero-platform-logo" data-stat-icon="vk" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="2" y="2" width="20" height="20" rx="6" fill="#0077ff"/><path d="m9.5 7.5 7.5 4.5-7.5 4.5z" fill="#fff"/></svg>
-                  </>
+                  <svg class="hero-platform-logo" data-stat-icon viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
                 )}
                 {stat.icon === 'yandex' && (
                   <img class="hero-platform-logo" src="https://www.google.com/s2/favicons?domain=music.yandex.ru&sz=64" alt="" width="23" height="23">
@@ -133,16 +130,16 @@ const heroPhotosJson = JSON.stringify(home.photos).replace(/</g, '\\u003c');
         if (!card) return;
         const valueEl = card.querySelector('strong');
         const labelEl = card.querySelector('[data-stat-label]');
-        const ytIcon = card.querySelector('[data-stat-icon="youtube"]');
-        const vkIcon = card.querySelector('[data-stat-icon="vk"]');
+        const iconEl = card.querySelector('[data-stat-icon]');
+        const YT_SVG = '<rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/>';
+        const VK_SVG = '<rect x="2" y="2" width="20" height="20" rx="6" fill="#0077ff"/><path d="m9.5 7.5 7.5 4.5-7.5 4.5z" fill="#fff"/>';
         const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
         const formatNum = (n) =>
           n >= 1000000 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(n);
 
         async function syncHeroVideoStat() {
           const isVk = window.NikaVideoPreference?.get() === 'vk';
-          if (ytIcon) ytIcon.hidden = isVk;
-          if (vkIcon) vkIcon.hidden = !isVk;
+          if (iconEl) iconEl.innerHTML = isVk ? VK_SVG : YT_SVG;
 
           let text = isVk ? card.dataset.vkValue : card.dataset.ytValue;
           if (isVk && !text && window.NikaVideoPreference?.loadVkClips) {
