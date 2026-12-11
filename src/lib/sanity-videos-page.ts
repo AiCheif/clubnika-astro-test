@@ -6,9 +6,6 @@ import {
 } from './page-blocks';
 
 export interface VideosPageData {
-  catalogLinkLabel: string;
-  catalogLinkHref: string;
-  catalogLinkExternal: boolean;
   platformLabel: string;
   vkNotice: string;
   tabShortsLabel: string;
@@ -48,8 +45,6 @@ export interface VideosPageData {
 }
 
 interface RawVideosPageDoc {
-  catalogLinkLabel?: string;
-  catalogLinkHref?: string;
   platformLabel?: string;
   vkNotice?: string;
   tabShortsLabel?: string;
@@ -90,8 +85,6 @@ const DEFAULT_BLOCKS: PageBlocksConfig = {
 };
 
 const QUERY = `*[_type == "videosPage"] | order(_updatedAt desc)[0] {
-  catalogLinkLabel,
-  catalogLinkHref,
   platformLabel,
   vkNotice,
   tabShortsLabel,
@@ -132,9 +125,6 @@ function resolveHref(href: string, base: string): { href: string; external: bool
 
 function getDefaults(base: string): VideosPageData {
   return {
-    catalogLinkLabel: '♫ Музыкальный каталог — песни и их истории →',
-    catalogLinkHref: `${base}/music/`,
-    catalogLinkExternal: false,
     platformLabel: 'Смотреть на:',
     vkNotice: 'Для этой вкладки каталог VK Видео ещё не подготовлен. Пока доступны записи YouTube.',
     tabShortsLabel: 'Шортсы',
@@ -194,10 +184,6 @@ export async function getVideosPage(base: string): Promise<VideosPageData> {
 
   if (!doc) return defaults;
 
-  const catalogLink = doc.catalogLinkHref?.trim()
-    ? resolveHref(doc.catalogLinkHref, base)
-    : { href: defaults.catalogLinkHref, external: defaults.catalogLinkExternal };
-
   const playerButton = doc.playerButtonHref?.trim()
     ? resolveHref(doc.playerButtonHref, base)
     : { href: defaults.performances.playerButtonHref, external: defaults.performances.playerButtonExternal };
@@ -206,9 +192,6 @@ export async function getVideosPage(base: string): Promise<VideosPageData> {
   const seoDescription = doc.seoDescription?.trim() || defaults.seo.description;
 
   return {
-    catalogLinkLabel: doc.catalogLinkLabel?.trim() ?? defaults.catalogLinkLabel,
-    catalogLinkHref: catalogLink.href,
-    catalogLinkExternal: catalogLink.external,
     platformLabel: doc.platformLabel?.trim() ?? defaults.platformLabel,
     vkNotice: doc.vkNotice?.trim() || defaults.vkNotice,
     tabShortsLabel: doc.tabShortsLabel?.trim() || defaults.tabShortsLabel,

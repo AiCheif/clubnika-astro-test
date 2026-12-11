@@ -988,23 +988,6 @@
   function applyVideosPage(doc) {
     applyBlocks(doc.blocks, { showPremiere: true, showLiveCountdown: false, showPlatformLinks: true });
 
-    const catP = document.querySelector('.videos-catalog-link') || document.querySelector('main > p');
-    if (catP) {
-      const label = typeof doc.catalogLinkLabel === 'string' ? doc.catalogLinkLabel.trim() : '';
-      const hrefRaw = typeof doc.catalogLinkHref === 'string' ? doc.catalogLinkHref.trim() : '';
-      const a = catP.querySelector('a');
-      if (label && hrefRaw && a) {
-        const resolved = resolveHref(hrefRaw);
-        a.textContent = label;
-        a.href = resolved.href;
-        catP.hidden = false;
-        catP.style.display = '';
-      } else if (typeof doc.catalogLinkLabel === 'string') {
-        catP.hidden = true;
-        catP.style.display = 'none';
-      }
-    }
-
     const platformLabel = document.querySelector('.video-platform-controls .platform-switch-label');
     if (platformLabel && typeof doc.platformLabel === 'string') {
       platformLabel.textContent = doc.platformLabel.trim();

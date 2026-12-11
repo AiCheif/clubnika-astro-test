@@ -39,7 +39,7 @@
   const active=[...header.querySelectorAll('.site-nav a')];
   for(const item of active)if(linkKey(item)===page)item.setAttribute('aria-current','page');
   const nav=header.querySelector('.site-nav');
-  const priority=['release','songs','originals','videos','news','signs','about','support','index'];
+  const priority=['songs','release','originals','videos','news','signs','about','support','index'];
   const links=active.filter(item=>!item.hidden);
   const premiere=links.find(link=>linkKey(link)==='release');
   if(premiere){premiere.classList.add('site-nav-premiere');premiere.querySelector('span').innerHTML='<span class="premiere-nav-star" aria-hidden="true">✦</span><span class="premiere-nav-title">Премьера</span>';}

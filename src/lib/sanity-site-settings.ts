@@ -276,8 +276,8 @@ const DEFAULT_THEMES_META: ThemeMetaEntry[] = [
 
 const DEFAULT_MENU_SPEC: Array<{ key: string; label: string; href: string; icon: string; isPremiere?: boolean }> = [
   { key: 'index', label: 'Главная', href: '/', icon: 'home' },
-  { key: 'release', label: 'Новый релиз', href: '/release/', icon: 'release', isPremiere: true },
   { key: 'songs', label: 'Заказать песню', href: '/songs/', icon: 'songs' },
+  { key: 'release', label: 'Новый релиз', href: '/release/', icon: 'release', isPremiere: true },
   { key: 'originals', label: 'Моё творчество', href: '/originals/', icon: 'originals' },
   { key: 'videos', label: 'Мои видео', href: '/videos/', icon: 'videos' },
   { key: 'news', label: 'Новости', href: '/news/', icon: 'news' },
@@ -371,6 +371,11 @@ function buildMenu(rawMenu?: RawMenuItem[]): HeaderMenuItem[] {
       iconSvg: NAV_ICON_SVGS[iconKey] || NAV_ICON_SVGS.star,
       isPremiere: Boolean(item.isPremiere || key === 'release'),
     });
+  }
+  const orderIndex = items.findIndex(item => item.key === 'songs');
+  const releaseIndex = items.findIndex(item => item.key === 'release');
+  if (releaseIndex >= 0 && orderIndex > releaseIndex) {
+    [items[releaseIndex], items[orderIndex]] = [items[orderIndex], items[releaseIndex]];
   }
   return items;
 }

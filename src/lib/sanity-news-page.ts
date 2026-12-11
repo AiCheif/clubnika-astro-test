@@ -17,8 +17,6 @@ export interface NewsChannelLink {
 }
 
 export interface NewsFeedConfig {
-  showLegacyYoutubePosts: boolean;
-  showDailyStats: boolean;
   showSignAlbums: boolean;
 }
 
@@ -65,8 +63,6 @@ interface RawNewsPageDoc {
     enabled?: boolean;
   }>;
   moreButtonLabel?: string;
-  showLegacyYoutubePosts?: boolean;
-  showDailyStats?: boolean;
   showSignAlbums?: boolean;
   blocks?: RawPageBlocks;
   seoTitle?: string;
@@ -111,8 +107,6 @@ const PAGE_QUERY = `*[_type == "newsPage"] | order(_updatedAt desc)[0] {
     enabled
   },
   moreButtonLabel,
-  showLegacyYoutubePosts,
-  showDailyStats,
   showSignAlbums,
   ${PAGE_BLOCKS_GROQ},
   seoTitle,
@@ -171,8 +165,6 @@ function getDefaults(): NewsPageData {
     ],
     moreButtonLabel: 'Показать ещё записи',
     feedConfig: {
-      showLegacyYoutubePosts: true,
-      showDailyStats: true,
       showSignAlbums: true,
     },
     blocks: { ...DEFAULT_BLOCKS },
@@ -228,8 +220,6 @@ export async function getNewsPage(): Promise<NewsPageData> {
     channelLinks: doc.channelLinks ? channelLinks : defaults.channelLinks,
     moreButtonLabel: doc.moreButtonLabel?.trim() || defaults.moreButtonLabel,
     feedConfig: {
-      showLegacyYoutubePosts: doc.showLegacyYoutubePosts ?? defaults.feedConfig.showLegacyYoutubePosts,
-      showDailyStats: doc.showDailyStats ?? defaults.feedConfig.showDailyStats,
       showSignAlbums: doc.showSignAlbums ?? defaults.feedConfig.showSignAlbums,
     },
     blocks: resolvePageBlocks(doc.blocks, DEFAULT_BLOCKS),

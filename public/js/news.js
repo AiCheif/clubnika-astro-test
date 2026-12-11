@@ -1,4 +1,4 @@
-/* Загрузка и рендеринг записей YouTube (ВКонтакте временно отключён) из data/news-posts.json */
+/* Рендеринг новостей из Sanity CMS и альбомов сигн */
 (() => {
   'use strict';
 
@@ -10,10 +10,7 @@
     return /^(?:https?:)?\/\//i.test(clean) ? clean : siteUrl(clean);
   };
 
-  const DATA_URL = siteUrl('data/news-posts.json');
-  const STATISTICS_URL = siteUrl('data/daily-news.json');
   const PAGE_SIZE = 6;
-  const ENABLE_VK = false; // Временно отключить ВК
 
   const grid = document.getElementById('news-grid');
   const statusEl = document.getElementById('news-status');
@@ -62,117 +59,55 @@
     if (!raw || typeof raw !== 'object') return null;
 
     const kind = String(raw.type || '').toLowerCase();
+    if (kind !== 'sanity') return null;
+
     const url = safeUrl(raw.url);
     const timestamp = parseTimestamp(raw.date);
+    const source = ['vk', 'youtube', 'telegram', 'site'].includes(raw.source) ? raw.source : 'site';
+    const title = String(raw.title || '').trim();
+    const paragraphs = Array.isArray(raw.paragraphs)
+      ? raw.paragraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
+      : [];
+    const image = resolveAsset(raw.image);
+    const vkEmbed = typeof raw.vkEmbed === 'string' ? raw.vkEmbed.trim() : '';
+    const actionLabel = typeof raw.actionLabel === 'string' ? raw.actionLabel.trim() : '';
 
-    if (kind === 'sanity') {
-      const source = ['vk', 'youtube', 'telegram', 'site'].includes(raw.source) ? raw.source : 'site';
-      const title = String(raw.title || '').trim();
-      const paragraphs = Array.isArray(raw.paragraphs)
-        ? raw.paragraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
-        : [];
-      const image = resolveAsset(raw.image);
-      const vkEmbed = typeof raw.vkEmbed === 'string' ? raw.vkEmbed.trim() : '';
-      const actionLabel = typeof raw.actionLabel === 'string' ? raw.actionLabel.trim() : '';
-
-      if (source === 'vk' && vkEmbed && !image && !paragraphs.length) {
-        const m = vkEmbed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
-        if (m) {
-          const ownerId = Number(m[1]);
-          const postId = Number(m[2]);
-          const hash = m[3].trim();
-          if (Number.isFinite(ownerId) && Number.isFinite(postId) && hash && !hash.includes('ВСТАВЬТЕ_ХЭШ')) {
-            return {
-              type: 'vk',
-              key: `sanity_vk_${ownerId}_${postId}_${idx}`,
-              order: 10000 + idx,
-              timestamp,
-              ownerId,
-              postId,
-              hash,
-              title,
-              url: url || `https://vk.com/wall${ownerId}_${postId}`
-            };
-          }
+    if (source === 'vk' && vkEmbed && !image && !paragraphs.length) {
+      const m = vkEmbed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
+      if (m) {
+        const ownerId = Number(m[1]);
+        const postId = Number(m[2]);
+        const hash = m[3].trim();
+        if (Number.isFinite(ownerId) && Number.isFinite(postId) && hash && !hash.includes('ВСТАВЬТЕ_ХЭШ')) {
+          return {
+            type: 'vk',
+            key: `sanity_vk_${ownerId}_${postId}_${idx}`,
+            order: 10000 + idx,
+            timestamp,
+            ownerId,
+            postId,
+            hash,
+            title,
+            url: url || `https://vk.com/wall${ownerId}_${postId}`
+          };
         }
       }
-
-      if (!title && !paragraphs.length && !image) return null;
-
-      return {
-        type: 'sanity',
-        key: String(raw.id || `sanity_${idx}`),
-        order: 10000 + idx,
-        timestamp,
-        date: typeof raw.date === 'string' ? raw.date.trim() : '',
-        source,
-        title,
-        paragraphs,
-        image,
-        url,
-        actionLabel
-      };
     }
 
-    if (kind === 'statistics') {
-      const title = String(raw.title || '').trim();
-      if (!title || !timestamp) return null;
-      return {
-        type: 'statistics', key: String(raw.id || `stats_${idx}`), order: idx,
-        timestamp, title, paragraphs: Array.isArray(raw.paragraphs) ? raw.paragraphs.filter(p => typeof p === 'string') : [],
-        url: /^https:\/\//i.test(url) ? url : raw.category === 'release' ? (window.NikaSiteConfig?.release?.pageUrl || siteUrl('release/')) : ''
-      };
-    }
-
-    // 1. Запись сообщества YouTube
-    if (kind === 'youtube' || (!raw.ownerId && !raw.owner_id && !raw.embed && /youtube\.com|youtu\.be/i.test(url))) {
-      const image = resolveAsset(raw.image || raw.photo || raw.thumb);
-      const postUrl = url || 'https://www.youtube.com/@nikamoiseeva/posts';
-      if (!image) return null;
-
-      return {
-        type: 'youtube',
-        key: `yt_${idx}`,
-        order: idx,
-        timestamp,
-        image,
-        url: postUrl
-      };
-    }
-
-    // 2. Виджет поста ВКонтакте (временно отключён)
-    if (kind === 'vk' && /^https:\/\/(?:www\.)?vk\.(?:com|ru)\/wall-?\d+_\d+$/i.test(url) && /^img\/news\/[\w./-]+$/u.test(raw.image || '') && !raw.image.split('/').includes('..')) {
-      return { type: 'vk-image', key: `vk_image_${idx}`, order: idx, timestamp, image: siteUrl(raw.image), url };
-    }
-    if (!ENABLE_VK) return null;
-
-    let ownerId = Number(raw.ownerId ?? raw.owner_id);
-    let postId = Number(raw.postId ?? raw.post_id);
-    let hash = typeof raw.hash === 'string' ? raw.hash.trim() : '';
-
-    if ((!Number.isFinite(ownerId) || !Number.isFinite(postId) || !hash) && typeof raw.embed === 'string') {
-      const m = raw.embed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
-      if (m) {
-        ownerId = Number(m[1]);
-        postId = Number(m[2]);
-        hash = m[3].trim();
-      }
-    }
-
-    if (!Number.isFinite(ownerId) || !Number.isFinite(postId) || !hash || hash.includes('ВСТАВЬТЕ_ХЭШ')) {
-      return null;
-    }
+    if (!title && !paragraphs.length && !image) return null;
 
     return {
-      type: 'vk',
-      key: `${ownerId}_${postId}_${idx}`,
-      order: idx,
+      type: 'sanity',
+      key: String(raw.id || `sanity_${idx}`),
+      order: 10000 + idx,
       timestamp,
-      ownerId,
-      postId,
-      hash,
-      title: typeof raw.title === 'string' ? raw.title.trim() : '',
-      url: `https://vk.com/wall${ownerId}_${postId}`
+      date: typeof raw.date === 'string' ? raw.date.trim() : '',
+      source,
+      title,
+      paragraphs,
+      image,
+      url,
+      actionLabel
     };
   }
 
@@ -230,34 +165,7 @@
       }, { rootMargin: '250px 0px' })
     : null;
 
-  function renderYoutubeCard(post) {
-    const article = document.createElement('article');
-    article.className = 'news-card news-card--youtube';
-    const altText = 'Запись в сообществе YouTube';
-
-    article.innerHTML = `
-      <header class="news-card-head">
-        <span class="news-card-source">
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
-          <span>YouTube</span>
-        </span>
-      </header>
-      <a class="news-yt-stage" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(altText)}">
-        <img class="news-yt-thumb" src="${esc(post.image)}" alt="${esc(altText)}" loading="lazy" decoding="async">
-        <span class="news-yt-caption">Нажмите, чтобы открыть запись на YouTube</span>
-      </a>
-    `;
-
-    return article;
-  }
-
   function renderVkCard(post) {
-    if (post.type === 'vk-image') {
-      const article = document.createElement('article');
-      article.className = 'news-card news-card--vk';
-      article.innerHTML = `<header class="news-card-head"><span class="news-card-source">ВКонтакте</span></header><a class="news-yt-stage" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer"><img class="news-yt-thumb" src="${esc(post.image)}" alt="Запись ВКонтакте" loading="lazy" decoding="async"><span class="news-yt-caption">Открыть запись ВКонтакте</span></a>`;
-      return article;
-    }
     const widgetId = `vk_post_${post.key}`;
     const article = document.createElement('article');
     article.className = 'news-card news-card--vk';
@@ -280,21 +188,6 @@
       mountWidget(post, widgetId, frameEl);
     }
 
-    return article;
-  }
-
-  function renderStatisticsCard(post) {
-    const article = document.createElement('article');
-    article.className = 'news-card news-card--statistics';
-    article.innerHTML = `
-      <header class="news-card-head">
-        <span class="news-card-source">🍓 Наши достижения</span>
-        <time datetime="${new Date(post.timestamp).toISOString().slice(0, 10)}">${new Date(post.timestamp).toLocaleDateString('ru-RU', { timeZone: 'UTC' })}</time>
-      </header>
-      <h2 class="news-card-title">${esc(post.title)}</h2>
-      ${post.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
-      ${post.url ? `<a class="news-stat-link" href="${esc(post.url)}">Подробнее ↗</a>` : ''}
-    `;
     return article;
   }
 
@@ -419,11 +312,7 @@
           ? renderSanityCard(post)
           : post.type === 'signs'
             ? renderSignCard(post)
-            : post.type === 'statistics'
-              ? renderStatisticsCard(post)
-              : post.type === 'youtube'
-                ? renderYoutubeCard(post)
-                : renderVkCard(post)
+            : renderVkCard(post)
       );
     }
 
@@ -449,44 +338,25 @@
   }
 
   const feedConfig = Object.assign(
-    { showLegacyYoutubePosts: true, showDailyStats: true, showSignAlbums: true },
+    { showSignAlbums: true },
     readJsonScript('news-feed-config', {})
   );
   const sanityPostsRaw = readJsonScript('sanity-news-data', []);
 
-  const loadPosts = url => fetch(url, { cache: 'no-store' })
-    .then(res => (res.ok ? res.json() : null))
-    .then(data => Array.isArray(data) ? data : Array.isArray(data?.posts) ? data.posts : []);
-  Promise.all([
-    feedConfig.showLegacyYoutubePosts ? loadPosts(DATA_URL).catch(() => []) : Promise.resolve([]),
-    feedConfig.showDailyStats ? loadPosts(STATISTICS_URL).catch(() => []) : Promise.resolve([])
-  ])
-    .then(([socialPosts, statisticsPosts]) => {
-      const rawList = [
-        ...(Array.isArray(sanityPostsRaw) ? sanityPostsRaw : []),
-        ...socialPosts,
-        ...statisticsPosts
-      ];
+  allPosts = (Array.isArray(sanityPostsRaw) ? sanityPostsRaw : [])
+    .map(normalizePost)
+    .filter(Boolean)
+    .concat(feedConfig.showSignAlbums ? getSignPosts() : [])
+    .sort((a, b) => (b.timestamp - a.timestamp) || (b.order - a.order));
 
-      allPosts = rawList
-        .map(normalizePost)
-        .filter(Boolean)
-        .concat(feedConfig.showSignAlbums ? getSignPosts() : [])
-        .sort((a, b) => (b.timestamp - a.timestamp) || (b.order - a.order));
+  if (!allPosts.length) {
+    statusEl.innerHTML = 'Пока здесь нет опубликованных записей. Все свежие новости доступны на <a href="https://www.youtube.com/@nikamoiseeva/posts" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline;">канале YouTube ↗</a>.';
+    statusEl.hidden = false;
+    grid.hidden = true;
+    return;
+  }
 
-      if (!allPosts.length) {
-        statusEl.innerHTML = 'Пока здесь нет опубликованных записей. Все свежие новости доступны на <a href="https://www.youtube.com/@nikamoiseeva/posts" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline;">канале YouTube ↗</a>.';
-        statusEl.hidden = false;
-        grid.hidden = true;
-        return;
-      }
-
-      statusEl.hidden = true;
-      grid.hidden = false;
-      renderBatch();
-    })
-    .catch(() => {
-      statusEl.textContent = 'Не удалось загрузить список новостей. Попробуйте обновить страницу.';
-      statusEl.hidden = false;
-    });
+  statusEl.hidden = true;
+  grid.hidden = false;
+  renderBatch();
 })();

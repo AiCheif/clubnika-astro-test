@@ -102,7 +102,7 @@ const feedConfigJson = JSON.stringify(newsPage.feedConfig).replace(/</g, '\\u003
   <Fragment slot="after-footer">
     <script is:inline type="application/json" id="sanity-news-data" set:html={sanityNewsJson}></script>
     <script is:inline type="application/json" id="news-feed-config" set:html={feedConfigJson}></script>
-    <script is:inline src={`${base}/data/signs-albums.js`} defer></script>
-    <script is:inline src={`${base}/js/news.js?v=8`} defer></script>
+    {newsPage.feedConfig.showSignAlbums && <script is:inline src={`${base}/data/signs-albums.js`} defer></script>}
+    <script is:inline src={`${base}/js/news.js?v=9`} defer></script>
   </Fragment>
 </Layout>

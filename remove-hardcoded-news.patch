@@ -1,0 +1,689 @@
+diff --git a/src/pages/news.astro b/src/pages/news.astro
+--- a/src/pages/news.astro
++++ b/src/pages/news.astro
+@@ -102,7 +102,7 @@
+   <Fragment slot="after-footer">
+     <script is:inline type="application/json" id="sanity-news-data" set:html={sanityNewsJson}></script>
+     <script is:inline type="application/json" id="news-feed-config" set:html={feedConfigJson}></script>
+-    <script is:inline src={`${base}/data/signs-albums.js`} defer></script>
+-    <script is:inline src={`${base}/js/news.js?v=8`} defer></script>
++    {newsPage.feedConfig.showSignAlbums && <script is:inline src={`${base}/data/signs-albums.js`} defer></script>}
++    <script is:inline src={`${base}/js/news.js?v=9`} defer></script>
+   </Fragment>
+ </Layout>
+diff --git a/src/lib/sanity-news-page.ts b/src/lib/sanity-news-page.ts
+--- a/src/lib/sanity-news-page.ts
++++ b/src/lib/sanity-news-page.ts
+@@ -17,8 +17,6 @@
+ }
+ 
+ export interface NewsFeedConfig {
+-  showLegacyYoutubePosts: boolean;
+-  showDailyStats: boolean;
+   showSignAlbums: boolean;
+ }
+ 
+@@ -65,8 +63,6 @@
+     enabled?: boolean;
+   }>;
+   moreButtonLabel?: string;
+-  showLegacyYoutubePosts?: boolean;
+-  showDailyStats?: boolean;
+   showSignAlbums?: boolean;
+   blocks?: RawPageBlocks;
+   seoTitle?: string;
+@@ -111,8 +107,6 @@
+     enabled
+   },
+   moreButtonLabel,
+-  showLegacyYoutubePosts,
+-  showDailyStats,
+   showSignAlbums,
+   ${PAGE_BLOCKS_GROQ},
+   seoTitle,
+@@ -171,8 +165,6 @@
+     ],
+     moreButtonLabel: 'Показать ещё записи',
+     feedConfig: {
+-      showLegacyYoutubePosts: true,
+-      showDailyStats: true,
+       showSignAlbums: true,
+     },
+     blocks: { ...DEFAULT_BLOCKS },
+@@ -228,8 +220,6 @@
+     channelLinks: doc.channelLinks ? channelLinks : defaults.channelLinks,
+     moreButtonLabel: doc.moreButtonLabel?.trim() || defaults.moreButtonLabel,
+     feedConfig: {
+-      showLegacyYoutubePosts: doc.showLegacyYoutubePosts ?? defaults.feedConfig.showLegacyYoutubePosts,
+-      showDailyStats: doc.showDailyStats ?? defaults.feedConfig.showDailyStats,
+       showSignAlbums: doc.showSignAlbums ?? defaults.feedConfig.showSignAlbums,
+     },
+     blocks: resolvePageBlocks(doc.blocks, DEFAULT_BLOCKS),
+diff --git a/public/js/news.js b/public/js/news.js
+--- a/public/js/news.js
++++ b/public/js/news.js
+@@ -1,4 +1,4 @@
+-/* Загрузка и рендеринг записей YouTube (ВКонтакте временно отключён) из data/news-posts.json */
++/* Рендеринг новостей из Sanity CMS и альбомов сигн */
+ (() => {
+   'use strict';
+ 
+@@ -10,10 +10,7 @@
+     return /^(?:https?:)?\/\//i.test(clean) ? clean : siteUrl(clean);
+   };
+ 
+-  const DATA_URL = siteUrl('data/news-posts.json');
+-  const STATISTICS_URL = siteUrl('data/daily-news.json');
+   const PAGE_SIZE = 6;
+-  const ENABLE_VK = false; // Временно отключить ВК
+ 
+   const grid = document.getElementById('news-grid');
+   const statusEl = document.getElementById('news-status');
+@@ -62,117 +59,55 @@
+     if (!raw || typeof raw !== 'object') return null;
+ 
+     const kind = String(raw.type || '').toLowerCase();
++    if (kind !== 'sanity') return null;
++
+     const url = safeUrl(raw.url);
+     const timestamp = parseTimestamp(raw.date);
+-
+-    if (kind === 'sanity') {
+-      const source = ['vk', 'youtube', 'telegram', 'site'].includes(raw.source) ? raw.source : 'site';
+-      const title = String(raw.title || '').trim();
+-      const paragraphs = Array.isArray(raw.paragraphs)
+-        ? raw.paragraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
+-        : [];
+-      const image = resolveAsset(raw.image);
+-      const vkEmbed = typeof raw.vkEmbed === 'string' ? raw.vkEmbed.trim() : '';
+-      const actionLabel = typeof raw.actionLabel === 'string' ? raw.actionLabel.trim() : '';
+-
+-      if (source === 'vk' && vkEmbed && !image && !paragraphs.length) {
+-        const m = vkEmbed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
+-        if (m) {
+-          const ownerId = Number(m[1]);
+-          const postId = Number(m[2]);
+-          const hash = m[3].trim();
+-          if (Number.isFinite(ownerId) && Number.isFinite(postId) && hash && !hash.includes('ВСТАВЬТЕ_ХЭШ')) {
+-            return {
+-              type: 'vk',
+-              key: `sanity_vk_${ownerId}_${postId}_${idx}`,
+-              order: 10000 + idx,
+-              timestamp,
+-              ownerId,
+-              postId,
+-              hash,
+-              title,
+-              url: url || `https://vk.com/wall${ownerId}_${postId}`
+-            };
+-          }
++    const source = ['vk', 'youtube', 'telegram', 'site'].includes(raw.source) ? raw.source : 'site';
++    const title = String(raw.title || '').trim();
++    const paragraphs = Array.isArray(raw.paragraphs)
++      ? raw.paragraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
++      : [];
++    const image = resolveAsset(raw.image);
++    const vkEmbed = typeof raw.vkEmbed === 'string' ? raw.vkEmbed.trim() : '';
++    const actionLabel = typeof raw.actionLabel === 'string' ? raw.actionLabel.trim() : '';
++
++    if (source === 'vk' && vkEmbed && !image && !paragraphs.length) {
++      const m = vkEmbed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
++      if (m) {
++        const ownerId = Number(m[1]);
++        const postId = Number(m[2]);
++        const hash = m[3].trim();
++        if (Number.isFinite(ownerId) && Number.isFinite(postId) && hash && !hash.includes('ВСТАВЬТЕ_ХЭШ')) {
++          return {
++            type: 'vk',
++            key: `sanity_vk_${ownerId}_${postId}_${idx}`,
++            order: 10000 + idx,
++            timestamp,
++            ownerId,
++            postId,
++            hash,
++            title,
++            url: url || `https://vk.com/wall${ownerId}_${postId}`
++          };
+         }
+       }
+-
+-      if (!title && !paragraphs.length && !image) return null;
+-
+-      return {
+-        type: 'sanity',
+-        key: String(raw.id || `sanity_${idx}`),
+-        order: 10000 + idx,
+-        timestamp,
+-        date: typeof raw.date === 'string' ? raw.date.trim() : '',
+-        source,
+-        title,
+-        paragraphs,
+-        image,
+-        url,
+-        actionLabel
+-      };
+-    }
+-
+-    if (kind === 'statistics') {
+-      const title = String(raw.title || '').trim();
+-      if (!title || !timestamp) return null;
+-      return {
+-        type: 'statistics', key: String(raw.id || `stats_${idx}`), order: idx,
+-        timestamp, title, paragraphs: Array.isArray(raw.paragraphs) ? raw.paragraphs.filter(p => typeof p === 'string') : [],
+-        url: /^https:\/\//i.test(url) ? url : raw.category === 'release' ? (window.NikaSiteConfig?.release?.pageUrl || siteUrl('release/')) : ''
+-      };
+-    }
+-
+-    // 1. Запись сообщества YouTube
+-    if (kind === 'youtube' || (!raw.ownerId && !raw.owner_id && !raw.embed && /youtube\.com|youtu\.be/i.test(url))) {
+-      const image = resolveAsset(raw.image || raw.photo || raw.thumb);
+-      const postUrl = url || 'https://www.youtube.com/@nikamoiseeva/posts';
+-      if (!image) return null;
+-
+-      return {
+-        type: 'youtube',
+-        key: `yt_${idx}`,
+-        order: idx,
+-        timestamp,
+-        image,
+-        url: postUrl
+-      };
+-    }
+-
+-    // 2. Виджет поста ВКонтакте (временно отключён)
+-    if (kind === 'vk' && /^https:\/\/(?:www\.)?vk\.(?:com|ru)\/wall-?\d+_\d+$/i.test(url) && /^img\/news\/[\w./-]+$/u.test(raw.image || '') && !raw.image.split('/').includes('..')) {
+-      return { type: 'vk-image', key: `vk_image_${idx}`, order: idx, timestamp, image: siteUrl(raw.image), url };
+-    }
+-    if (!ENABLE_VK) return null;
+-
+-    let ownerId = Number(raw.ownerId ?? raw.owner_id);
+-    let postId = Number(raw.postId ?? raw.post_id);
+-    let hash = typeof raw.hash === 'string' ? raw.hash.trim() : '';
+-
+-    if ((!Number.isFinite(ownerId) || !Number.isFinite(postId) || !hash) && typeof raw.embed === 'string') {
+-      const m = raw.embed.match(/VK\.Widgets\.Post\(\s*['"][^'"]+['"]\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*['"]([^'"]+)['"]/);
+-      if (m) {
+-        ownerId = Number(m[1]);
+-        postId = Number(m[2]);
+-        hash = m[3].trim();
+-      }
+-    }
+-
+-    if (!Number.isFinite(ownerId) || !Number.isFinite(postId) || !hash || hash.includes('ВСТАВЬТЕ_ХЭШ')) {
+-      return null;
+-    }
++    }
++
++    if (!title && !paragraphs.length && !image) return null;
+ 
+     return {
+-      type: 'vk',
+-      key: `${ownerId}_${postId}_${idx}`,
+-      order: idx,
++      type: 'sanity',
++      key: String(raw.id || `sanity_${idx}`),
++      order: 10000 + idx,
+       timestamp,
+-      ownerId,
+-      postId,
+-      hash,
+-      title: typeof raw.title === 'string' ? raw.title.trim() : '',
+-      url: `https://vk.com/wall${ownerId}_${postId}`
++      date: typeof raw.date === 'string' ? raw.date.trim() : '',
++      source,
++      title,
++      paragraphs,
++      image,
++      url,
++      actionLabel
+     };
+   }
+ 
+@@ -230,34 +165,7 @@
+       }, { rootMargin: '250px 0px' })
+     : null;
+ 
+-  function renderYoutubeCard(post) {
+-    const article = document.createElement('article');
+-    article.className = 'news-card news-card--youtube';
+-    const altText = 'Запись в сообществе YouTube';
+-
+-    article.innerHTML = `
+-      <header class="news-card-head">
+-        <span class="news-card-source">
+-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
+-          <span>YouTube</span>
+-        </span>
+-      </header>
+-      <a class="news-yt-stage" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(altText)}">
+-        <img class="news-yt-thumb" src="${esc(post.image)}" alt="${esc(altText)}" loading="lazy" decoding="async">
+-        <span class="news-yt-caption">Нажмите, чтобы открыть запись на YouTube</span>
+-      </a>
+-    `;
+-
+-    return article;
+-  }
+-
+   function renderVkCard(post) {
+-    if (post.type === 'vk-image') {
+-      const article = document.createElement('article');
+-      article.className = 'news-card news-card--vk';
+-      article.innerHTML = `<header class="news-card-head"><span class="news-card-source">ВКонтакте</span></header><a class="news-yt-stage" href="${esc(post.url)}" target="_blank" rel="noopener noreferrer"><img class="news-yt-thumb" src="${esc(post.image)}" alt="Запись ВКонтакте" loading="lazy" decoding="async"><span class="news-yt-caption">Открыть запись ВКонтакте</span></a>`;
+-      return article;
+-    }
+     const widgetId = `vk_post_${post.key}`;
+     const article = document.createElement('article');
+     article.className = 'news-card news-card--vk';
+@@ -280,21 +188,6 @@
+       mountWidget(post, widgetId, frameEl);
+     }
+ 
+-    return article;
+-  }
+-
+-  function renderStatisticsCard(post) {
+-    const article = document.createElement('article');
+-    article.className = 'news-card news-card--statistics';
+-    article.innerHTML = `
+-      <header class="news-card-head">
+-        <span class="news-card-source">🍓 Наши достижения</span>
+-        <time datetime="${new Date(post.timestamp).toISOString().slice(0, 10)}">${new Date(post.timestamp).toLocaleDateString('ru-RU', { timeZone: 'UTC' })}</time>
+-      </header>
+-      <h2 class="news-card-title">${esc(post.title)}</h2>
+-      ${post.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+-      ${post.url ? `<a class="news-stat-link" href="${esc(post.url)}">Подробнее ↗</a>` : ''}
+-    `;
+     return article;
+   }
+ 
+@@ -419,11 +312,7 @@
+           ? renderSanityCard(post)
+           : post.type === 'signs'
+             ? renderSignCard(post)
+-            : post.type === 'statistics'
+-              ? renderStatisticsCard(post)
+-              : post.type === 'youtube'
+-                ? renderYoutubeCard(post)
+-                : renderVkCard(post)
++            : renderVkCard(post)
+       );
+     }
+ 
+@@ -449,44 +338,25 @@
+   }
+ 
+   const feedConfig = Object.assign(
+-    { showLegacyYoutubePosts: true, showDailyStats: true, showSignAlbums: true },
++    { showSignAlbums: true },
+     readJsonScript('news-feed-config', {})
+   );
+   const sanityPostsRaw = readJsonScript('sanity-news-data', []);
+ 
+-  const loadPosts = url => fetch(url, { cache: 'no-store' })
+-    .then(res => (res.ok ? res.json() : null))
+-    .then(data => Array.isArray(data) ? data : Array.isArray(data?.posts) ? data.posts : []);
+-  Promise.all([
+-    feedConfig.showLegacyYoutubePosts ? loadPosts(DATA_URL).catch(() => []) : Promise.resolve([]),
+-    feedConfig.showDailyStats ? loadPosts(STATISTICS_URL).catch(() => []) : Promise.resolve([])
+-  ])
+-    .then(([socialPosts, statisticsPosts]) => {
+-      const rawList = [
+-        ...(Array.isArray(sanityPostsRaw) ? sanityPostsRaw : []),
+-        ...socialPosts,
+-        ...statisticsPosts
+-      ];
+-
+-      allPosts = rawList
+-        .map(normalizePost)
+-        .filter(Boolean)
+-        .concat(feedConfig.showSignAlbums ? getSignPosts() : [])
+-        .sort((a, b) => (b.timestamp - a.timestamp) || (b.order - a.order));
+-
+-      if (!allPosts.length) {
+-        statusEl.innerHTML = 'Пока здесь нет опубликованных записей. Все свежие новости доступны на <a href="https://www.youtube.com/@nikamoiseeva/posts" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline;">канале YouTube ↗</a>.';
+-        statusEl.hidden = false;
+-        grid.hidden = true;
+-        return;
+-      }
+-
+-      statusEl.hidden = true;
+-      grid.hidden = false;
+-      renderBatch();
+-    })
+-    .catch(() => {
+-      statusEl.textContent = 'Не удалось загрузить список новостей. Попробуйте обновить страницу.';
+-      statusEl.hidden = false;
+-    });
++  allPosts = (Array.isArray(sanityPostsRaw) ? sanityPostsRaw : [])
++    .map(normalizePost)
++    .filter(Boolean)
++    .concat(feedConfig.showSignAlbums ? getSignPosts() : [])
++    .sort((a, b) => (b.timestamp - a.timestamp) || (b.order - a.order));
++
++  if (!allPosts.length) {
++    statusEl.innerHTML = 'Пока здесь нет опубликованных записей. Все свежие новости доступны на <a href="https://www.youtube.com/@nikamoiseeva/posts" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline;">канале YouTube ↗</a>.';
++    statusEl.hidden = false;
++    grid.hidden = true;
++    return;
++  }
++
++  statusEl.hidden = true;
++  grid.hidden = false;
++  renderBatch();
+ })();
+diff --git a/public/data/news-posts.json b/public/data/news-posts.json
+deleted file mode 100644
+index 1111111..0000000
+--- a/public/data/news-posts.json
++++ /dev/null
+@@ -1,215 +0,0 @@
+-{
+-  "communityUrl": "https://vk.ru/nikamoiseevaa",
+-  "posts": [
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/Ugkxkw8Qj_UCqJ-ulSl9zYlfM8v6TjmkrQrL",
+-      "image": "img/news/yt-post-2026-12-05.jpg",
+-      "date": "2026-12-05"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxvnDnPs0oatrMwlWobewQLv2bV6pIfGh8",
+-      "image": "img/news/yt-post-2026-12-03.jpg",
+-      "date": "2026-12-03"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/Ugkx-qXKmDpPAlCCONvoJj8qsg6ZdYvns1u5",
+-      "image": "img/news/yt-post-2026-11-30.jpg",
+-      "date": "2026-11-30"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxHH1jY9XLBTWVyAiPS9O8r-rPk-PM_cbe",
+-      "image": "img/news/yt-post-2026-11-28.jpg",
+-      "date": "2026-11-28"
+-    },
+-     {
+-      "type": "vk",
+-      "ownerId": -223456789,
+-      "postId": 101,
+-      "hash": "ВСТАВЬТЕ_ХЭШ_ИЗ_КОДА_ЭКСПОРТА_ВК",
+-      "date": "2026-11-26"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxAJCe9J5HWOFYU_1kSuBTmE3GH_mmTFHq",
+-      "image": "img/news/yt-post-2026-10-12.webp",
+-      "date": "2026-10-12"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxDhIZiwnAcOYM1cX_4CC0hHTkS_u2Xl2m",
+-      "image": "img/news/yt-post-2026-10-09.webp",
+-      "date": "2026-10-09"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxMx5tdxZFeA3LsjKWp_wlpgmfboNHYXcI",
+-      "image": "img/news/yt-post-2026-10-05.webp",
+-      "date": "2026-10-05"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxGLbpZwwVpEwJaFL3sRqaUCjivevRgjWU",
+-      "image": "img/news/yt-post-2026-10-03.webp",
+-      "date": "2026-10-03"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxBj-OyjNucZt1LC_oEG2c6hKiJT8LTxHl",
+-      "image": "img/news/yt-post-2026-10-02.webp",
+-      "date": "2026-10-02"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/Ugkx_te4WwEgvquS8FH_A6LnegAvwVjTsmyD",
+-      "image": "img/news/yt-post-2026-09-30.webp",
+-      "date": "2026-09-30"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxKuEPLK6B2kWcmJzA9GSD_wMuKz6uuUam",
+-      "image": "img/news/yt-post-2026-09-25.webp",
+-      "date": "2026-09-25"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxZrEhQGBu7fc1EyqZDGZqNrTlgbXyuWlO",
+-      "image": "img/news/yt-post-2026-09-21.webp",
+-      "date": "2026-09-21"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxxiprxiCSEElIuDsyWGHSw08223vMPzrA",
+-      "image": "img/news/yt-post-2026-09-18.webp",
+-      "date": "2026-09-18"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxIhL3-B79PSqau8eVJDQiKhCnzSGU868U",
+-      "image": "img/news/yt-post-2026-09-14.webp",
+-      "date": "2026-09-14"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxqjFmZ7nnY_EOUtwo7Pwzjd0PwfdU0y0V",
+-      "image": "img/news/yt-post-2026-09-11.webp",
+-      "date": "2026-09-11"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxkiV_yDGxBiYp7crbqomEEcPz6yt8TPva",
+-      "image": "img/news/yt-post-2026-09-08.webp",
+-      "date": "2026-09-08"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxnM3U8xVSVoTVw9_isVki2FNyWCobaQmk",
+-      "image": "img/news/yt-post-2026-09-05.webp",
+-      "date": "2026-09-05"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/Ugkxaelybc8I4_VgTon5dIEeXi9O4PNRfImK",
+-      "image": "img/news/yt-post-2026-09-03.webp",
+-      "date": "2026-09-03"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxGnri4FH_nOwL1eiRzO92yqwKHg0F8Fmy",
+-      "image": "img/news/yt-post-2026-08-31.webp",
+-      "date": "2026-08-31"
+-    },
+-   
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/Ugkx9uq3AZhUgxMcLfRgqBNnljRhfa4A45uy",
+-      "image": "img/news/yt-post-2026-10-17.webp",
+-      "date": "2026-10-17"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxywiTeugeoF46tNi0ygzlTw-qEBcxTqIM",
+-      "image": "img/news/yt-post-2026-10-20.webp",
+-      "date": "2026-10-20"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxFS3wB7wTp8Uh1YOAXmW6LlJ5VW8uSosB",
+-      "image": "img/news/yt-post-2026-10-23.webp",
+-      "date": "2026-10-23"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxPTHyoDqFuUN5oC1UI6LGFbam--Hiw8Q2",
+-      "image": "img/news/yt-post-2026-10-26.webp",
+-      "date": "2026-10-26"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxmjkxlQwEVUTqJdQH9OlbOH9-p453-wVa",
+-      "image": "img/news/yt-post-2026-11-5.webp",
+-      "date": "2026-11-05"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxkJRbA4uTwVPg2nAf7z9yOI6uLiuqYJVD",
+-      "image": "img/news/yt-post-2026-11-8.webp",
+-      "date": "2026-11-08"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxFCy-Fbjhs4L8i2XNsGahznCkSwEbmh0-",
+-      "image": "img/news/yt-post-2026-11-11.webp",
+-      "date": "2026-11-11"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxRLzDC8lNr7gBr9R3olgIUrIqIk3xBl2C",
+-      "image": "img/news/yt-post-2026-11-12.webp",
+-      "date": "2026-11-12"
+-    },
+-    
+-{
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxgmDFAGk_ziS2EQKU476GAGuchJKCPByr",
+-      "image": "img/news/yt-post-2026-11-13.webp",
+-      "date": "2026-11-13"
+-    },
+- 
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxwMu7-w3qQ9-VXfMcfqFddRDpuHFs0Yxi",
+-      "image": "img/news/yt-post-2026-11-16.webp",
+-      "date": "2026-11-16"
+-    },
+-    {
+-
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/Ugkxy06J7UMIqcKp7-YsSs2XApDUOl-FZ5US",
+-      "image": "img/news/yt-post-2026-11-19.webp",
+-      "date": "2026-11-19"
+-    },
+-    {
+-      "type": "youtube",
+-      "url": "https://www.youtube.com/post/UgkxwMu7-w3qQ9-VXfMcfqFddRDpuHFs0Yxi",
+-      "image": "img/news/yt-post-2026-11-25.webp",
+-      "date": "2026-11-25"
+-    }
+-    
+-    
+-   
+-    
+-    
+-
+-  ]
+-}
+diff --git a/public/data/daily-news.json b/public/data/daily-news.json
+deleted file mode 100644
+index 1111111..0000000
+--- a/public/data/daily-news.json
++++ /dev/null
+@@ -1,79 +0,0 @@
+-{
+-  "schemaVersion": 1,
+-  "posts": [
+-    {
+-      "id": "daily-stats-2026-12-07",
+-      "type": "statistics",
+-      "category": "release",
+-      "date": "2026-12-07",
+-      "title": "До премьеры «Окаянной» — 4 дня!",
+-      "views": 112640,
+-      "daysToRelease": 4,
+-      "paragraphs": [
+-        "🍓 Ремиксы на «Окаянную» уже набрали 112 640 просмотров!",
+-        "Спасибо за вашу поддержку! ❤️"
+-      ]
+-    },
+-    {
+-      "id": "short-ePV8OTcu2k4-4m",
+-      "type": "statistics",
+-      "category": "shorts-milestone",
+-      "date": "2026-12-07",
+-      "title": "Shorts Ники — 4 млн просмотров!",
+-      "views": 4000000,
+-      "milestones": [
+-        {
+-          "id": "short-ePV8OTcu2k4-4m",
+-          "kind": "video",
+-          "videoId": "ePV8OTcu2k4",
+-          "videoTitle": "Macarena — неожиданный перевод",
+-          "millionaireCount": 16,
+-          "threshold": 4000000,
+-          "title": "«Macarena — неожиданный перевод» — 4 000 000 просмотров!",
+-          "url": "https://www.youtube.com/shorts/ePV8OTcu2k4"
+-        }
+-      ],
+-      "paragraphs": [
+-        "🎉 Ролик «Macarena — неожиданный перевод» преодолел отметку в 4 000 000 просмотров!"
+-      ],
+-      "url": "https://www.youtube.com/shorts/ePV8OTcu2k4"
+-    },
+-    {
+-      "id": "daily-stats-2026-12-06",
+-      "type": "statistics",
+-      "category": "release",
+-      "date": "2026-12-06",
+-      "title": "До премьеры «Окаянной» — 5 дней!",
+-      "views": 105255,
+-      "daysToRelease": 5,
+-      "paragraphs": [
+-        "🍓 Ремиксы на «Окаянную» уже набрали 105 255 просмотров!",
+-        "Спасибо за вашу поддержку! ❤️"
+-      ]
+-    },
+-    {
+-      "id": "short-Zv6DJEu5Ny8-1m",
+-      "type": "statistics",
+-      "category": "shorts-milestone",
+-      "date": "2026-12-06",
+-      "title": "У Ники уже 16 шортсов-миллионников!",
+-      "views": 1000000,
+-      "milestones": [
+-        {
+-          "id": "short-Zv6DJEu5Ny8-1m",
+-          "kind": "video",
+-          "videoId": "Zv6DJEu5Ny8",
+-          "threshold": 1000000,
+-          "videoTitle": "Интересно, как бы звучал этот хит в его исполнении 🤔?",
+-          "millionaireCount": 16,
+-          "title": "«Интересно, как бы звучал этот хит в его исполнении 🤔?» — 1 000 000 просмотров!",
+-          "url": "https://www.youtube.com/shorts/Zv6DJEu5Ny8"
+-        }
+-      ],
+-      "paragraphs": [
+-        "🎉 Ролик «Интересно, как бы звучал этот хит в его исполнении 🤔?» преодолел отметку в 1 000 000 просмотров!"
+-      ],
+-      "url": "https://www.youtube.com/shorts/Zv6DJEu5Ny8"
+-    }
+-  ]
+-}
+diff --git a/src/content/news/2026-12-09-привет.md b/src/content/news/2026-12-09-привет.md
+deleted file mode 100644
+index 1111111..0000000
+--- a/src/content/news/2026-12-09-привет.md
++++ /dev/null
+@@ -1,4 +0,0 @@
+----
+-title: Привет
+-date: 2026-12-09
+----

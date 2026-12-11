@@ -23,25 +23,13 @@ const videosPage = await getVideosPage(base);
     <link rel="stylesheet" href={`${base}/css/stream-highlights.css?v=3`}>
   </Fragment>
 
-  {videosPage.catalogLinkLabel && videosPage.catalogLinkHref && (
-    <p class="videos-catalog-link">
-      <a
-        class="outline"
-        href={videosPage.catalogLinkHref}
-        target={videosPage.catalogLinkExternal ? '_blank' : undefined}
-        rel={videosPage.catalogLinkExternal ? 'noopener noreferrer' : undefined}
-      >
-        {videosPage.catalogLinkLabel}
-      </a>
-    </p>
-  )}
   <div class="video-catalog-nav"><div class="video-platform-controls"><span class="platform-switch-label">{videosPage.platformLabel}</span><div class="platform-switch" role="group" aria-label={videosPage.platformLabel}><button type="button" data-catalog-platform="youtube" aria-pressed="false">YouTube <span class="platform-catalog-count">…</span></button><button type="button" data-catalog-platform="vk" aria-pressed="false">VK Видео <span class="platform-catalog-count">…</span></button></div></div>
   <div class="video-tabs" role="tablist" aria-label="Мои видео"><button id="video-tab-shorts" type="button" role="tab" aria-selected="true" aria-controls="translations">{videosPage.tabShortsLabel} <span class="video-tab-count" id="shorts-tab-count">…</span></button><button id="video-tab-performances" type="button" role="tab" aria-selected="false" aria-controls="performances" tabindex="-1">{videosPage.tabPerformancesLabel} <span class="video-tab-count" id="performances-tab-count">…</span></button><button id="video-tab-moments" type="button" role="tab" aria-selected="false" aria-controls="moments" tabindex="-1">{videosPage.tabMomentsLabel} <span class="video-tab-count" id="moments-tab-count">…</span></button></div></div>
   <p id="video-platform-notice" class="shorts-count" role="status" hidden>{videosPage.vkNotice}</p>
   <section class="shorts-section" id="translations" role="tabpanel" aria-labelledby="video-tab-shorts">
     <div class="sectionhead">
       <div>{videosPage.shorts.eyebrow && <div class="eyebrow">{videosPage.shorts.eyebrow}</div>}<h1>{videosPage.shorts.title}</h1>{videosPage.shorts.description && <p>{videosPage.shorts.description}</p>}</div>
-      <div class="shorts-total"><strong id="shorts-total-number">17,6 млн</strong><span>{videosPage.shorts.totalLabel}</span><small id="shorts-updated">На 29 ноября 2026 г.</small></div>
+      <div class="shorts-total"><strong id="shorts-total-number">…</strong><span>{videosPage.shorts.totalLabel}</span><small id="shorts-updated"></small></div>
     </div>
     <div class="shorts-controls">
       <div class="search"><span aria-hidden="true">⌕</span><input id="shorts-search" type="search" placeholder="Найти песню или исполнителя" aria-label="Поиск роликов"></div>
@@ -86,84 +74,9 @@ const videosPage = await getVideosPage(base);
   </section>
 
   <Fragment slot="after-footer">
-    <script is:inline>
-    (() => {
-      const totalEl = document.getElementById('shorts-total-number');
-      if (!totalEl) return;
-      const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
-      const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
-      const isAnimOff = () =>
-        document.documentElement.dataset.anim === 'off' ||
-        (!document.documentElement.dataset.anim && reducedQuery.matches);
-      const formatNum = (n) =>
-        n >= 999500 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(Math.round(n));
-      const parseStat = (raw) => {
-        const s = String(raw || '').trim().replace(/\u00a0/g, ' ');
-        const m = s.match(/^([\d\s.,]+)\s*(млн|тыс\.?)?/i);
-        if (!m) return null;
-        const num = Number.parseFloat(m[1].replace(/\s+/g, '').replace(',', '.'));
-        if (!Number.isFinite(num)) return null;
-        const unit = (m[2] || '').toLowerCase();
-        if (unit.startsWith('млн')) return num * 1000000;
-        if (unit.startsWith('тыс')) return num * 1000;
-        return num;
-      };
-
-      let rafId = 0;
-      let isWriting = false;
-      let hasAnimated = false;
-      let currentVal = 0;
-      let lastTargetText = totalEl.textContent.trim();
-
-      function animateTo(targetText) {
-        const clean = String(targetText || '').trim();
-        if (!clean || clean === lastTargetText) return;
-        lastTargetText = clean;
-        cancelAnimationFrame(rafId);
-
-        const target = parseStat(clean);
-        if (isAnimOff() || document.hidden || target === null || typeof requestAnimationFrame !== 'function') {
-          if (target !== null) currentVal = target;
-          hasAnimated = true;
-          return;
-        }
-
-        const from = hasAnimated ? currentVal : 0;
-        hasAnimated = true;
-        if (Math.abs(target - from) < 1) {
-          currentVal = target;
-          return;
-        }
-
-        const startedAt = performance.now();
-        const duration = 680;
-        const step = (now) => {
-          const t = Math.min(1, (now - startedAt) / duration);
-          const eased = 1 - Math.pow(1 - t, 3);
-          currentVal = from + (target - from) * eased;
-          isWriting = true;
-          totalEl.textContent = t < 1 ? formatNum(Math.max(0, currentVal)) : clean;
-          isWriting = false;
-          if (t < 1) {
-            rafId = requestAnimationFrame(step);
-          } else {
-            currentVal = target;
-            rafId = 0;
-          }
-        };
-        rafId = requestAnimationFrame(step);
-      }
-
-      const observer = new MutationObserver(() => {
-        if (isWriting) return;
-        animateTo(totalEl.textContent);
-      });
-      observer.observe(totalEl, { childList: true, characterData: true, subtree: true });
-    })();
-    </script>
     <script is:inline src={`${base}/data/shorts-data.js?v=9`}></script>
     <script is:inline src={`${base}/data/song-page-links.js?v=4`}></script>
-    <script is:inline src={`${base}/js/shorts.js?v=26`}></script>
+    <script is:inline src={`${base}/js/shorts.js?v=27`}></script>
     <script is:inline src={`${base}/js/performances.js?v=14`}></script>
     <script is:inline src={`${base}/js/stream-highlights.js?v=9`}></script>
     <script is:inline src={`${base}/js/site-video-player.js?v=6`} defer></script>

@@ -13,8 +13,9 @@
   const newestFirst = (a, b) => (channelOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (channelOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER);
   const countFormat = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 1});
   const formatViews = n => n >= 1000000 ? `${countFormat.format(n / 1000000)} млн` : n >= 1000 ? `${countFormat.format(n / 1000)} тыс.` : countFormat.format(n);
+  const sumViews = videos => videos.reduce((sum, item) => sum + (Number.isFinite(item.views) ? item.views : 0), 0);
   const heroViews = document.getElementById('hero-views');
-  if (heroViews) heroViews.textContent = formatViews(items.reduce((sum, item) => sum + (Number.isFinite(item.views) ? item.views : 0), 0));
+  if (heroViews) heroViews.textContent = formatViews(sumViews(items));
   if (!grid) return;
   const tabCount = document.getElementById('shorts-tab-count');
   const platformNotice = document.getElementById('video-platform-notice');
@@ -101,7 +102,31 @@
   const date = document.getElementById('shorts-updated');
   const totalLabel = total?.nextElementSibling;
   const originalTotalLabel = totalLabel?.textContent;
-  if (total) total.textContent = formatViews(displayed.reduce((sum, item) => sum + (Number.isFinite(item.views) ? item.views : 0), 0));
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let totalFrame = 0;
+  let currentViews = 0;
+
+  function showTotal(target) {
+    if (!total) return;
+    cancelAnimationFrame(totalFrame);
+    const mode = document.documentElement.dataset.anim;
+    if (target === null || document.hidden || mode === 'off' || (!mode && reducedMotion.matches) || currentViews === target) {
+      currentViews = target ?? 0;
+      total.textContent = target === null ? '…' : formatViews(target);
+      return;
+    }
+
+    const from = currentViews;
+    const startedAt = performance.now();
+    const step = now => {
+      const progress = document.documentElement.dataset.anim === 'off' ? 1 : Math.min(1, (now - startedAt) / 680);
+      const eased = 1 - (1 - progress) ** 3;
+      currentViews = progress === 1 ? target : Math.round(from + (target - from) * eased);
+      total.textContent = formatViews(currentViews);
+      totalFrame = progress < 1 ? requestAnimationFrame(step) : 0;
+    };
+    totalFrame = requestAnimationFrame(step);
+  }
 
   const daily = document.getElementById('my-music');
   const songLinks = window.NikaSiteConfig?.originalSongLinks;
@@ -212,7 +237,6 @@
       platformNotice.hidden = !isVk() || vkReady || document.getElementById('translations')?.hidden;
       platformNotice.textContent = vkError ? 'Не удалось загрузить каталог VK Клипов. Попробуйте переключить площадку ещё раз.' : 'Загрузка каталога VK Клипов…';
     }
-    if (total && tabCount) total.textContent = isVk() && !vkReady ? '…' : formatViews(available.reduce((sum,item)=>sum+(Number.isFinite(item.views)?item.views:0),0));
     if (totalLabel && tabCount) totalLabel.textContent = isVk() ? 'просмотров клипов VK в коллекции' : originalTotalLabel;
     if (date && tabCount) date.hidden = isVk();
     const query = (search?.value || '').trim().toLocaleLowerCase('ru');
@@ -265,8 +289,15 @@
     const channelLink=document.getElementById('shorts-channel-link');
     if(channelLink){channelLink.href=isVk()?'https://vk.ru/nikamoiseevaa':'https://www.youtube.com/@nikamoiseeva/shorts';channelLink.textContent=isVk()?'Сообщество Ники в VK →':'Все Shorts на YouTube →';}
     if(filter==='unclassified'){filter='all';syncFilters();}
-    if (isVk()&&!vkReady) { render(); await loadVkClips(); }
-    if(token===platformRenderToken)render(true);
+    if (isVk() && !vkReady) {
+      showTotal(null);
+      render();
+      await loadVkClips();
+    }
+    if (token === platformRenderToken) {
+      showTotal(isVk() ? (vkReady ? sumViews(vkClips) : null) : sumViews(displayed));
+      render(true);
+    }
   }
   if (tabCount) {
     document.addEventListener('clubnika:video-platform-change',syncPlatform);

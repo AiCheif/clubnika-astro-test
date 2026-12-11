@@ -201,7 +201,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
       </details>
     </div>
   </header>
-  <script is:inline src={`${base}/js/site-header.js?v=22`} data-page={page}></script>
+  <script is:inline src={`${base}/js/site-header.js?v=23`} data-page={page}></script>
 
   <slot name="before-main" />
 
@@ -236,7 +236,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <script is:inline define:vars={{ base }}>
     if (location.search.includes('sanity-preview=')) {
       const s = document.createElement('script');
-      s.src = `${base}/js/site-sanity-preview.js?v=1`;
+      s.src = `${base}/js/site-sanity-preview.js?v=2`;
       s.defer = true;
       document.head.append(s);
     }
