@@ -6,6 +6,7 @@ import { getHomePage } from '../lib/sanity-home';
 import OriginalSongsCard from '../components/OriginalSongsCard.astro';
 import TvAppearanceCard from '../components/TvAppearanceCard.astro';
 import HomeSignsCarousel from '../components/HomeSignsCarousel.astro';
+import { getHeroLiveStats } from '../lib/hero-stats-data';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const [repertoire, catalogOriginals] = await Promise.all([
@@ -15,6 +16,16 @@ const [repertoire, catalogOriginals] = await Promise.all([
 const repertoireCount = repertoire.length || 734;
 const originalsCount = catalogOriginals.length > 1 ? catalogOriginals.length : 11;
 const home = await getHomePage(base, repertoireCount, originalsCount);
+const liveStats = getHeroLiveStats();
+const heroStats = home.stats.map((stat) => {
+  if (stat.icon === 'youtube' && liveStats.youtube) {
+    return { ...stat, value: liveStats.youtube };
+  }
+  if (stat.icon === 'yandex' && liveStats.yandex) {
+    return { ...stat, value: liveStats.yandex };
+  }
+  return stat;
+});
 const heroPhotosJson = JSON.stringify(home.photos).replace(/</g, '\\u003c');
 ---
 <Layout
@@ -78,33 +89,88 @@ const heroPhotosJson = JSON.stringify(home.photos).replace(/</g, '\\u003c');
       <p class="hero-intro">{home.heroIntro}</p>
       <div class="hero-actions hero-about"><a class="outline about-cta" href={home.aboutButtonHref}>{home.aboutButtonLabel}</a></div>
       <div class="hero-stats" aria-label="Ника в цифрах">
-        {home.stats.map((stat) => (
-          <a
-            href={stat.href}
-            target={stat.external ? '_blank' : undefined}
-            rel={stat.external ? 'noopener' : undefined}
-            aria-label={stat.ariaLabel}
-          >
-            <span class="hero-platform-value">
-              {stat.icon === 'songs' && (
-                <svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg>
-              )}
-              {stat.icon === 'originals' && (
-                <svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C11 2 5 7 6 16l-3 5M6 16c8 2 14-4 14-13ZM6 16 15 7M10 12l5 .5"/></svg>
-              )}
-              {stat.icon === 'youtube' && (
-                <svg class="hero-platform-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
-              )}
-              {stat.icon === 'yandex' && (
-                <img class="hero-platform-logo" src="https://www.google.com/s2/favicons?domain=music.yandex.ru&sz=64" alt="" width="23" height="23">
-              )}
-              <strong id={stat.id} data-count={stat.countAttr}>{stat.value}</strong>
-              {stat.external && <span class="hero-platform-arrow" aria-hidden="true">↗</span>}
-            </span>
-            <span>{stat.label}</span>
-          </a>
-        ))}
+        {heroStats.map((stat) => {
+          const isVideoStat = stat.icon === 'youtube';
+          return (
+            <a
+              href={stat.href}
+              target={stat.external ? '_blank' : undefined}
+              rel={stat.external ? 'noopener' : undefined}
+              aria-label={stat.ariaLabel}
+              data-hero-video-stat={isVideoStat ? 'true' : undefined}
+              data-yt-value={isVideoStat ? stat.value : undefined}
+              data-vk-value={isVideoStat && liveStats.vk ? liveStats.vk : undefined}
+              data-yt-label={isVideoStat ? stat.label : undefined}
+              data-vk-label={isVideoStat ? stat.label.replace(/YouTube/i, 'VK Видео') : undefined}
+            >
+              <span class="hero-platform-value">
+                {stat.icon === 'songs' && (
+                  <svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg>
+                )}
+                {stat.icon === 'originals' && (
+                  <svg class="hero-platform-logo hero-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3C11 2 5 7 6 16l-3 5M6 16c8 2 14-4 14-13ZM6 16 15 7M10 12l5 .5"/></svg>
+                )}
+                {stat.icon === 'youtube' && (
+                  <>
+                    <svg class="hero-platform-logo" data-stat-icon="youtube" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>
+                    <svg class="hero-platform-logo" data-stat-icon="vk" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="2" y="2" width="20" height="20" rx="6" fill="#0077ff"/><path d="m9.5 7.5 7.5 4.5-7.5 4.5z" fill="#fff"/></svg>
+                  </>
+                )}
+                {stat.icon === 'yandex' && (
+                  <img class="hero-platform-logo" src="https://www.google.com/s2/favicons?domain=music.yandex.ru&sz=64" alt="" width="23" height="23">
+                )}
+                <strong id={stat.id} data-count={stat.countAttr}>{stat.value}</strong>
+                {stat.external && <span class="hero-platform-arrow" aria-hidden="true">↗</span>}
+              </span>
+              <span data-stat-label={isVideoStat ? 'true' : undefined}>{stat.label}</span>
+            </a>
+          );
+        })}
       </div>
+      <script is:inline>
+      (() => {
+        const card = document.querySelector('[data-hero-video-stat]');
+        if (!card) return;
+        const valueEl = card.querySelector('strong');
+        const labelEl = card.querySelector('[data-stat-label]');
+        const ytIcon = card.querySelector('[data-stat-icon="youtube"]');
+        const vkIcon = card.querySelector('[data-stat-icon="vk"]');
+        const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+        const formatNum = (n) =>
+          n >= 1000000 ? `${fmt.format(n / 1000000)} млн` : n >= 1000 ? `${fmt.format(n / 1000)} тыс.` : fmt.format(n);
+
+        async function syncHeroVideoStat() {
+          const isVk = window.NikaVideoPreference?.get() === 'vk';
+          if (ytIcon) ytIcon.hidden = isVk;
+          if (vkIcon) vkIcon.hidden = !isVk;
+
+          let text = isVk ? card.dataset.vkValue : card.dataset.ytValue;
+          if (isVk && !text && window.NikaVideoPreference?.loadVkClips) {
+            try {
+              const clips = await window.NikaVideoPreference.loadVkClips();
+              const sum = clips.reduce((s, c) => s + (Number(c.views) || 0), 0);
+              if (sum > 0) {
+                text = formatNum(sum);
+                card.dataset.vkValue = text;
+              }
+            } catch {}
+          }
+
+          if (valueEl && text) valueEl.textContent = text;
+          if (labelEl) {
+            const nextLabel = isVk ? card.dataset.vkLabel : card.dataset.ytLabel;
+            if (nextLabel) labelEl.textContent = nextLabel;
+          }
+        }
+
+        document.addEventListener('clubnika:video-platform-change', syncHeroVideoStat);
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', syncHeroVideoStat, { once: true });
+        } else {
+          syncHeroVideoStat();
+        }
+      })();
+      </script>
       <script is:inline src={`${base}/data/viewer-comments.js`}></script>
       <script is:inline src={`${base}/js/site-viewer-quotes.js`} data-show-support></script>
     </div>
