@@ -47,6 +47,33 @@ export interface ThemeMetaEntry {
   name: string;
 }
 
+export interface TvCardSettings {
+  eyebrowHome: string;
+  labelCompact: string;
+  title: string;
+  subtitleHome: string;
+  subtitleCompact: string;
+  actionLabel: string;
+  youtubeUrl: string;
+  youtubeId: string;
+  vkUrl: string;
+  previewImageUrl: string;
+  previewAlt: string;
+}
+
+export interface OriginalSongsCardSettings {
+  eyebrow: string;
+  showEqualizer: boolean;
+  title: string;
+  description: string;
+  snippetsLabel: string;
+  snippetsHref: string;
+  snippetsExternal: boolean;
+  catalogLabel: string;
+  catalogHref: string;
+  catalogExternal: boolean;
+}
+
 export interface SiteSettingsData {
   showPremiereGlobally: boolean;
   footerBrand: string;
@@ -59,6 +86,8 @@ export interface SiteSettingsData {
   themesMeta: ThemeMetaEntry[];
   themesCss: string;
   appearanceCss: string;
+  tvCard: TvCardSettings;
+  originalSongsCard: OriginalSongsCardSettings;
 }
 
 interface RawLinkItem {
@@ -128,6 +157,24 @@ interface RawSiteSettingsDoc {
   panelRadius?: number;
   buttonRadius?: number;
   customCss?: string;
+  tvCardEyebrowHome?: string;
+  tvCardLabelCompact?: string;
+  tvCardTitle?: string;
+  tvCardSubtitleHome?: string;
+  tvCardSubtitleCompact?: string;
+  tvCardActionLabel?: string;
+  tvCardYoutubeUrl?: string;
+  tvCardVkUrl?: string;
+  tvCardPreviewImageUrl?: string;
+  tvCardPreviewAlt?: string;
+  originalSongsEyebrow?: string;
+  originalSongsShowEqualizer?: boolean;
+  originalSongsTitle?: string;
+  originalSongsDescription?: string;
+  originalSongsSnippetsLabel?: string;
+  originalSongsSnippetsHref?: string;
+  originalSongsCatalogLabel?: string;
+  originalSongsCatalogHref?: string;
   showPremiereGlobally?: boolean;
   footerBrand?: string;
   footerTagline?: string;
@@ -170,6 +217,24 @@ const QUERY = `*[_type == "siteSettings"] | order(_updatedAt desc)[0] {
   panelRadius,
   buttonRadius,
   customCss,
+  tvCardEyebrowHome,
+  tvCardLabelCompact,
+  tvCardTitle,
+  tvCardSubtitleHome,
+  tvCardSubtitleCompact,
+  tvCardActionLabel,
+  tvCardYoutubeUrl,
+  tvCardVkUrl,
+  "tvCardPreviewImageUrl": tvCardPreviewImage.asset->url,
+  tvCardPreviewAlt,
+  originalSongsEyebrow,
+  originalSongsShowEqualizer,
+  originalSongsTitle,
+  originalSongsDescription,
+  originalSongsSnippetsLabel,
+  originalSongsSnippetsHref,
+  originalSongsCatalogLabel,
+  originalSongsCatalogHref,
   showPremiereGlobally,
   footerBrand,
   footerTagline
@@ -407,6 +472,30 @@ function parseTimeMsk(raw?: string): { hour: number; minute: number } {
   return { hour: Number(m[1]), minute: Number(m[2]) };
 }
 
+function extractYoutubeId(raw?: string): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^[-\w]{11}$/.test(val)) return val;
+  try {
+    const u = new URL(val);
+    if (u.hostname.includes('youtu.be')) {
+      const id = u.pathname.slice(1).split('/')[0] || '';
+      return /^[-\w]{11}$/.test(id) ? id : '';
+    }
+    const v = u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/)?.[1] || '';
+    return /^[-\w]{11}$/.test(v) ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+function normalizeNavLink(raw: string | undefined, fallbackHref: string): { href: string; external: boolean } {
+  const val = (raw || '').trim() || fallbackHref;
+  const external = /^https?:\/\//i.test(val);
+  const href = external ? val : val.startsWith('/') ? val : `/${val}`;
+  return { href, external };
+}
+
 function getDefaults(): SiteSettingsData {
   return {
     showPremiereGlobally: true,
@@ -437,6 +526,31 @@ function getDefaults(): SiteSettingsData {
     themesMeta: DEFAULT_THEMES_META,
     themesCss: '',
     appearanceCss: '',
+    tvCard: {
+      eyebrowHome: 'ТЕЛЕВИДЕНИЕ',
+      labelCompact: 'ЭФИР НА ТЕЛЕВИДЕНИИ',
+      title: 'Песни от всей души',
+      subtitleHome: 'Выступление в программе Андрея Малахова.',
+      subtitleCompact: 'Выступление в программе Андрея Малахова',
+      actionLabel: 'Смотреть фрагмент выпуска →',
+      youtubeUrl: 'https://www.youtube.com/watch?v=OeMVMUq8QUc',
+      youtubeId: 'OeMVMUq8QUc',
+      vkUrl: '',
+      previewImageUrl: '',
+      previewAlt: 'Ника Моисеева и Андрей Малахов в программе Песни от всей души',
+    },
+    originalSongsCard: {
+      eyebrow: 'МОЁ ТВОРЧЕСТВО',
+      showEqualizer: true,
+      title: 'Авторские песни',
+      description: 'В каждой мелодии — частичка моей души. Выберите любимую композицию и послушайте её на удобной площадке.',
+      snippetsLabel: 'Слушать отрывки',
+      snippetsHref: '/videos/?type=original',
+      snippetsExternal: false,
+      catalogLabel: 'Весь каталог',
+      catalogHref: '/originals/',
+      catalogExternal: false,
+    },
   };
 }
 
@@ -528,5 +642,42 @@ async function fetchSiteSettings(): Promise<SiteSettingsData> {
     themesMeta: themesBuilt.meta,
     themesCss: themesBuilt.css,
     appearanceCss: buildAppearanceCss(doc),
+    tvCard: (() => {
+      const youtubeUrl = doc.tvCardYoutubeUrl?.trim() || defaults.tvCard.youtubeUrl;
+      const youtubeId = extractYoutubeId(youtubeUrl) || (youtubeUrl === defaults.tvCard.youtubeUrl ? defaults.tvCard.youtubeId : '');
+      const vkUrl = doc.tvCardVkUrl?.trim() || '';
+      const previewImageUrl = doc.tvCardPreviewImageUrl?.trim()
+        ? `${doc.tvCardPreviewImageUrl.trim()}?w=960&auto=format`
+        : '';
+      return {
+        eyebrowHome: doc.tvCardEyebrowHome?.trim() ?? defaults.tvCard.eyebrowHome,
+        labelCompact: doc.tvCardLabelCompact?.trim() ?? defaults.tvCard.labelCompact,
+        title: doc.tvCardTitle?.trim() || defaults.tvCard.title,
+        subtitleHome: doc.tvCardSubtitleHome?.trim() ?? defaults.tvCard.subtitleHome,
+        subtitleCompact: doc.tvCardSubtitleCompact?.trim() ?? defaults.tvCard.subtitleCompact,
+        actionLabel: doc.tvCardActionLabel?.trim() || defaults.tvCard.actionLabel,
+        youtubeUrl,
+        youtubeId,
+        vkUrl,
+        previewImageUrl,
+        previewAlt: doc.tvCardPreviewAlt?.trim() || defaults.tvCard.previewAlt,
+      };
+    })(),
+    originalSongsCard: (() => {
+      const snippetsLink = normalizeNavLink(doc.originalSongsSnippetsHref, defaults.originalSongsCard.snippetsHref);
+      const catalogLink = normalizeNavLink(doc.originalSongsCatalogHref, defaults.originalSongsCard.catalogHref);
+      return {
+        eyebrow: doc.originalSongsEyebrow?.trim() ?? defaults.originalSongsCard.eyebrow,
+        showEqualizer: doc.originalSongsShowEqualizer ?? defaults.originalSongsCard.showEqualizer,
+        title: doc.originalSongsTitle?.trim() || defaults.originalSongsCard.title,
+        description: doc.originalSongsDescription?.trim() ?? defaults.originalSongsCard.description,
+        snippetsLabel: doc.originalSongsSnippetsLabel?.trim() || defaults.originalSongsCard.snippetsLabel,
+        snippetsHref: snippetsLink.href,
+        snippetsExternal: snippetsLink.external,
+        catalogLabel: doc.originalSongsCatalogLabel?.trim() || defaults.originalSongsCard.catalogLabel,
+        catalogHref: catalogLink.href,
+        catalogExternal: catalogLink.external,
+      };
+    })(),
   };
 }

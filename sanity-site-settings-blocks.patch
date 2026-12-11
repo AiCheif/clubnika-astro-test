@@ -1,0 +1,163 @@
+diff --git a/schemaTypes/siteSettings.ts b/schemaTypes/siteSettings.ts
+--- a/schemaTypes/siteSettings.ts
++++ b/schemaTypes/siteSettings.ts
+@@ -117,6 +117,8 @@
+     { name: 'header', title: 'Шапка и меню' },
+     { name: 'themes', title: 'Темы' },
+     { name: 'appearance', title: 'Оформление и CSS' },
++    { name: 'tvCard', title: 'ТВ-карточка' },
++    { name: 'originalSongsCard', title: 'Авторские песни' },
+     { name: 'footer', title: 'Подвал и премьера' },
+   ],
+   fields: [
+@@ -505,6 +507,141 @@
+       description: 'Добавляется в <head> на всех страницах сайта для точечных правок без коммитов.',
+     }),
+ 
++    // --- ТВ-карточка ---
++    defineField({
++      name: 'tvCardEyebrowHome',
++      title: 'Надзаголовок на главной',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'ТЕЛЕВИДЕНИЕ',
++    }),
++    defineField({
++      name: 'tvCardLabelCompact',
++      title: 'Плашка на странице «Обо мне»',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'ЭФИР НА ТЕЛЕВИДЕНИИ',
++    }),
++    defineField({
++      name: 'tvCardTitle',
++      title: 'Заголовок',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'Песни от всей души',
++    }),
++    defineField({
++      name: 'tvCardSubtitleHome',
++      title: 'Описание на главной',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'Выступление в программе Андрея Малахова.',
++    }),
++    defineField({
++      name: 'tvCardSubtitleCompact',
++      title: 'Подзаголовок на странице «Обо мне»',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'Выступление в программе Андрея Малахова',
++    }),
++    defineField({
++      name: 'tvCardActionLabel',
++      title: 'Текст кнопки на главной',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'Смотреть фрагмент выпуска →',
++    }),
++    defineField({
++      name: 'tvCardYoutubeUrl',
++      title: 'Ссылка на YouTube',
++      type: 'url',
++      group: 'tvCard',
++      initialValue: 'https://www.youtube.com/watch?v=OeMVMUq8QUc',
++      description: 'ID ролика для встроенного плеера и запасного превью извлекается автоматически.',
++    }),
++    defineField({
++      name: 'tvCardVkUrl',
++      title: 'Ссылка на VK Видео (необязательно)',
++      type: 'url',
++      group: 'tvCard',
++      description: 'Если заполнена, в режиме VK Видео карточка откроет ролик в VK. Если пусто — покажется плашка «Только YouTube».',
++    }),
++    defineField({
++      name: 'tvCardPreviewImage',
++      title: 'Своя картинка-превью (необязательно)',
++      type: 'image',
++      group: 'tvCard',
++      options: { hotspot: true },
++      description: 'Если не загружена, используется /img/tv-preview.png из репозитория (при ошибке — превью с YouTube).',
++    }),
++    defineField({
++      name: 'tvCardPreviewAlt',
++      title: 'Описание картинки (alt)',
++      type: 'string',
++      group: 'tvCard',
++      initialValue: 'Ника Моисеева и Андрей Малахов в программе Песни от всей души',
++    }),
++
++    // --- Блок «Авторские песни» ---
++    defineField({
++      name: 'originalSongsEyebrow',
++      title: 'Надзаголовок',
++      type: 'string',
++      group: 'originalSongsCard',
++      initialValue: 'МОЁ ТВОРЧЕСТВО',
++    }),
++    defineField({
++      name: 'originalSongsShowEqualizer',
++      title: 'Показывать анимацию эквалайзера рядом с надзаголовком',
++      type: 'boolean',
++      group: 'originalSongsCard',
++      initialValue: true,
++    }),
++    defineField({
++      name: 'originalSongsTitle',
++      title: 'Заголовок',
++      type: 'string',
++      group: 'originalSongsCard',
++      initialValue: 'Авторские песни',
++    }),
++    defineField({
++      name: 'originalSongsDescription',
++      title: 'Описание',
++      type: 'text',
++      rows: 2,
++      group: 'originalSongsCard',
++      initialValue: 'В каждой мелодии — частичка моей души. Выберите любимую композицию и послушайте её на удобной площадке.',
++    }),
++    defineField({
++      name: 'originalSongsSnippetsLabel',
++      title: 'Текст первой кнопки (отрывки)',
++      type: 'string',
++      group: 'originalSongsCard',
++      initialValue: 'Слушать отрывки',
++    }),
++    defineField({
++      name: 'originalSongsSnippetsHref',
++      title: 'Ссылка первой кнопки',
++      type: 'string',
++      group: 'originalSongsCard',
++      initialValue: '/videos/?type=original',
++      description: 'Внутренний путь (/videos/?type=original) или полная ссылка (https://...).',
++    }),
++    defineField({
++      name: 'originalSongsCatalogLabel',
++      title: 'Текст второй кнопки (каталог)',
++      type: 'string',
++      group: 'originalSongsCard',
++      initialValue: 'Весь каталог',
++    }),
++    defineField({
++      name: 'originalSongsCatalogHref',
++      title: 'Ссылка второй кнопки',
++      type: 'string',
++      group: 'originalSongsCard',
++      initialValue: '/originals/',
++      description: 'Внутренний путь (/originals/) или полная ссылка (https://...).',
++    }),
++
+     // --- Подвал и премьера ---
+     defineField({
+       name: 'showPremiereGlobally',
+@@ -533,7 +670,7 @@
+     prepare() {
+       return {
+         title: 'Общие блоки сайта',
+-        subtitle: 'Счётчик, ссылки, меню, темы, CSS, подвал',
++        subtitle: 'Счётчик, ссылки, меню, темы, CSS, ТВ-карточка, авторские песни, подвал',
+       };
+     },
+   },

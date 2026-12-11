@@ -1,4 +1,6 @@
 ---
+import { getSiteSettings } from '../lib/sanity-site-settings';
+
 interface Props {
   variant?: 'home' | 'compact';
 }
@@ -6,57 +8,72 @@ interface Props {
 const { variant = 'compact' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const isHome = variant === 'home';
+const { tvCard } = await getSiteSettings();
+
+const previewSrc = tvCard.previewImageUrl || `${base}/img/tv-preview.png`;
+const fallbackThumb = tvCard.youtubeId
+  ? `https://i.ytimg.com/vi/${encodeURIComponent(tvCard.youtubeId)}/hqdefault.jpg`
+  : '';
+const onerrorAttr = fallbackThumb
+  ? `this.onerror=null;this.src='${fallbackThumb}'`
+  : undefined;
+const ariaYoutube = `Смотреть «${tvCard.title}» на YouTube`;
+const ariaVk = `Смотреть «${tvCard.title}» в VK Видео`;
 ---
 
 <a
   class="site-tv-card"
-  href="https://www.youtube.com/watch?v=OeMVMUq8QUc"
+  href={tvCard.youtubeUrl}
   target="_blank"
   rel="noopener noreferrer"
-  aria-label="Смотреть выступление Ники в программе Песни от всей души на YouTube"
+  aria-label={ariaYoutube}
   data-tv-card
-  data-video-id="OeMVMUq8QUc"
+  data-youtube-url={tvCard.youtubeUrl}
+  data-vk-url={tvCard.vkUrl || undefined}
+  data-aria-youtube={ariaYoutube}
+  data-aria-vk={ariaVk}
+  data-video-id={tvCard.youtubeId || undefined}
   data-video-platform="youtube"
   data-video-type="stream"
-  data-video-player="always"
-  data-video-title="Песни от всей души"
-  data-video-meta="Эфир на телевидении"
+  data-video-player={tvCard.youtubeId ? 'always' : undefined}
+  data-video-title={tvCard.title}
+  data-video-meta={tvCard.labelCompact || 'Эфир на телевидении'}
 >
   {isHome ? (
     <>
       <div class="home-card-heading">
-        <div class="eyebrow">ТЕЛЕВИДЕНИЕ</div>
-        <h2>Песни от всей души</h2>
-        <p>Выступление в программе Андрея Малахова.</p>
+        {tvCard.eyebrowHome && <div class="eyebrow">{tvCard.eyebrowHome}</div>}
+        <h2>{tvCard.title}</h2>
+        {tvCard.subtitleHome && <p>{tvCard.subtitleHome}</p>}
       </div>
       <span class="site-tv-preview">
         <img
-          src={`${base}/img/tv-preview.png`}
-          alt="Ника Моисеева и Андрей Малахов в программе Песни от всей души"
+          src={previewSrc}
+          alt={tvCard.previewAlt}
           width="480"
           height="270"
-          onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/OeMVMUq8QUc/hqdefault.jpg'"
+          onerror={onerrorAttr}
         />
         <span class="site-tv-play" aria-hidden="true">▶</span>
       </span>
-      <span class="outline home-card-action">Смотреть фрагмент выпуска →</span>
+      <span class="outline home-card-action">{tvCard.actionLabel}</span>
     </>
   ) : (
     <>
-      <span class="site-tv-label">ЭФИР НА ТЕЛЕВИДЕНИИ</span>
+      {tvCard.labelCompact && <span class="site-tv-label">{tvCard.labelCompact}</span>}
       <span class="site-tv-preview">
         <img
-          src={`${base}/img/tv-preview.png`}
-          alt="Ника Моисеева и Андрей Малахов в программе Песни от всей души"
+          src={previewSrc}
+          alt={tvCard.previewAlt}
           width="480"
           height="270"
-          onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/OeMVMUq8QUc/hqdefault.jpg'"
+          onerror={onerrorAttr}
         />
         <span class="site-tv-play" aria-hidden="true">▶</span>
       </span>
       <span class="site-tv-copy">
-        <strong>Песни от всей души</strong>
-        <span class="site-tv-subtitle">Выступление в программе Андрея Малахова</span>
+        <strong>{tvCard.title}</strong>
+        {tvCard.subtitleCompact && <span class="site-tv-subtitle">{tvCard.subtitleCompact}</span>}
       </span>
     </>
   )}
@@ -64,17 +81,33 @@ const isHome = variant === 'home';
 </a>
 
 <script>
-  function syncTvPlatformLabels() {
+  function syncTvCards() {
     const isVk = (window as any).NikaVideoPreference?.get?.() === 'vk';
-    document.querySelectorAll<HTMLElement>('[data-tv-card] .site-tv-platform-label').forEach((badge) => {
-      badge.hidden = !isVk;
+    document.querySelectorAll<HTMLAnchorElement>('[data-tv-card]').forEach((card) => {
+      const vkUrl = card.dataset.vkUrl || '';
+      const youtubeUrl = card.dataset.youtubeUrl || card.href;
+      const badge = card.querySelector<HTMLElement>('.site-tv-platform-label');
+
+      if (isVk && vkUrl) {
+        card.href = vkUrl;
+        card.dataset.videoPlatform = 'vk';
+        card.removeAttribute('data-video-player');
+        if (card.dataset.ariaVk) card.setAttribute('aria-label', card.dataset.ariaVk);
+        if (badge) badge.hidden = true;
+      } else {
+        card.href = youtubeUrl;
+        card.dataset.videoPlatform = 'youtube';
+        if (card.dataset.videoId) card.dataset.videoPlayer = 'always';
+        if (card.dataset.ariaYoutube) card.setAttribute('aria-label', card.dataset.ariaYoutube);
+        if (badge) badge.hidden = !isVk;
+      }
     });
   }
 
-  document.addEventListener('clubnika:video-platform-change', syncTvPlatformLabels);
+  document.addEventListener('clubnika:video-platform-change', syncTvCards);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncTvPlatformLabels, { once: true });
+    document.addEventListener('DOMContentLoaded', syncTvCards, { once: true });
   } else {
-    syncTvPlatformLabels();
+    syncTvCards();
   }
 </script>

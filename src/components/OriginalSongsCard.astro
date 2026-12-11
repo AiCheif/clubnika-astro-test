@@ -1,8 +1,13 @@
 ---
 import { getCatalogOriginals, toClientOriginalItem } from '../lib/sanity-releases';
+import { getSiteSettings } from '../lib/sanity-site-settings';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const songs = (await getCatalogOriginals().catch(() => [])).map((item) => toClientOriginalItem(item, base));
+const [rawSongs, { originalSongsCard }] = await Promise.all([
+  getCatalogOriginals().catch(() => []),
+  getSiteSettings(),
+]);
+const songs = rawSongs.map((item) => toClientOriginalItem(item, base));
 
 function getChipProps(song: ReturnType<typeof toClientOriginalItem>) {
   if (song.isFeatured) {
@@ -47,20 +52,34 @@ function getChipProps(song: ReturnType<typeof toClientOriginalItem>) {
 
 const chips = songs.map(getChipProps);
 const needsClientFallback = chips.length <= 1;
+const snippetsHref = originalSongsCard.snippetsExternal
+  ? originalSongsCard.snippetsHref
+  : `${base}${originalSongsCard.snippetsHref}`;
+const catalogHref = originalSongsCard.catalogExternal
+  ? originalSongsCard.catalogHref
+  : `${base}${originalSongsCard.catalogHref}`;
 ---
 
 <section class="profile-card original-studio-card" id="my-music">
   <div class="original-studio-header">
     <div class="original-studio-copy">
-      <div class="eyebrow">
-        МОЁ ТВОРЧЕСТВО <span class="eq-bars is-playing" aria-hidden="true"><span></span><span></span><span></span></span>
-      </div>
-      <h2>Авторские песни</h2>
-      <p>В каждой мелодии — частичка моей души. Выберите любимую композицию и послушайте её на удобной площадке.</p>
+      {(originalSongsCard.eyebrow || originalSongsCard.showEqualizer) && (
+        <div class="eyebrow">
+          {originalSongsCard.eyebrow}
+          {originalSongsCard.showEqualizer && (
+            <>
+              {' '}
+              <span class="eq-bars is-playing" aria-hidden="true"><span></span><span></span><span></span></span>
+            </>
+          )}
+        </div>
+      )}
+      <h2>{originalSongsCard.title}</h2>
+      {originalSongsCard.description && <p>{originalSongsCard.description}</p>}
     </div>
   </div>
   <div class="original-studio-content">
-    <div id="original-chips" class="original-chips" aria-label="Авторские песни">
+    <div id="original-chips" class="original-chips" aria-label={originalSongsCard.title}>
       {chips.map((chip) => (
         <a
           class:list={['outline', { 'original-premiere-chip': chip.isPremiere }]}
@@ -74,19 +93,29 @@ const needsClientFallback = chips.length <= 1;
     </div>
     <div class="program-divider" aria-hidden="true"><span></span><b>✦</b><span></span></div>
     <div class="original-home-actions">
-      <a class="outline" href={`${base}/videos/?type=original`}>
+      <a
+        class="outline"
+        href={snippetsHref}
+        target={originalSongsCard.snippetsExternal ? '_blank' : undefined}
+        rel={originalSongsCard.snippetsExternal ? 'noopener noreferrer' : undefined}
+      >
         <svg class="youtube-button-icon" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033" />
           <path d="m10 8 6 4-6 4z" fill="#fff" />
         </svg>
-        <span>Слушать отрывки</span>
+        <span>{originalSongsCard.snippetsLabel}</span>
       </a>
-      <a class="outline" href={`${base}/originals/`}>
+      <a
+        class="outline"
+        href={catalogHref}
+        target={originalSongsCard.catalogExternal ? '_blank' : undefined}
+        rel={originalSongsCard.catalogExternal ? 'noopener noreferrer' : undefined}
+      >
         <svg class="original-action-icon" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 5h13M3 10h9M3 15h6M17 17V5l4 2v3" />
           <ellipse cx="14.5" cy="17" rx="2.5" ry="2" />
         </svg>
-        <span>Весь каталог</span>
+        <span>{originalSongsCard.catalogLabel}</span>
       </a>
     </div>
   </div>
