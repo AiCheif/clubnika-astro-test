@@ -36,13 +36,22 @@ test.describe('Видеоплеер фрагментов (/video-player/)', () =
     const stage = page.locator('#vfp-stage');
     await expect(stage).toHaveAttribute('data-mode', 'controls');
 
-    // Свернуть → мини → обратно в controls
-    for (const mode of ['collapsed', 'mini', 'controls'] as const) {
+    // Сначала mini → controls, потом collapsed (в свёрнутом режиме кнопка mini скрыта CSS)
+    for (const mode of ['mini', 'controls', 'collapsed'] as const) {
       const btn = page.locator(`button[data-set-mode="${mode}"]`);
       await btn.click();
       await expect(stage).toHaveAttribute('data-mode', mode);
       await expect(btn).toHaveAttribute('aria-pressed', 'true');
     }
+
+    // Разворачиваем обратно из collapsed
+    const controlsBtn = page.locator('button[data-set-mode="controls"]');
+    if (await controlsBtn.isVisible()) {
+      await controlsBtn.click();
+    } else {
+      await page.locator('button[data-set-mode="collapsed"]').click();
+    }
+    await expect(stage).not.toHaveAttribute('data-mode', 'collapsed');
 
     // Переключатель площадки
     const ytBtn = page.locator('button[data-vfp-platform="youtube"]');

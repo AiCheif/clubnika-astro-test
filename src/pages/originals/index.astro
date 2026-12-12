@@ -1,9 +1,14 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getOriginalsPage } from '../../lib/sanity-originals-page';
+import { getSiteSettings } from '../../lib/sanity-site-settings';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const originalsPage = await getOriginalsPage(base);
+const [originalsPage, siteSettings] = await Promise.all([
+  getOriginalsPage(base),
+  getSiteSettings(),
+]);
+const showPagePlatformSwitcher = siteSettings.showPagePlatformSwitcher;
 ---
 <Layout
   title={originalsPage.seo.title}
@@ -53,13 +58,15 @@ const originalsPage = await getOriginalsPage(base);
   </section>
   <section class="original-list">
     <h2>{originalsPage.listTitle}</h2>
-    <div class="original-platform-controls">
-      <span class="platform-switch-label">{originalsPage.platformLabel}</span>
-      <div class="platform-switch" role="group" aria-label={originalsPage.platformLabel}>
-        <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
-        <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
+    {showPagePlatformSwitcher && (
+      <div class="original-platform-controls">
+        <span class="platform-switch-label">{originalsPage.platformLabel}</span>
+        <div class="platform-switch" role="group" aria-label={originalsPage.platformLabel}>
+          <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
+          <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
+        </div>
       </div>
-    </div>
+    )}
     <p id="original-platform-status" role="status" hidden></p>
     <div id="original-grid" class="original-grid" aria-label={originalsPage.heroTitle}></div>
   </section>

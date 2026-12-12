@@ -79,6 +79,7 @@ export interface OriginalSongsCardSettings {
 
 export interface SiteSettingsData {
   showPremiereGlobally: boolean;
+  showPagePlatformSwitcher: boolean;
   footerBrand: string;
   footerTagline: string;
   livePanel: LivePanelSettings;
@@ -162,6 +163,7 @@ interface RawSiteSettingsDoc {
   wrapMaxWidth?: number;
   panelRadius?: number;
   buttonRadius?: number;
+  showPagePlatformSwitcher?: boolean;
   customCss?: string;
   tvCardEyebrowHome?: string;
   tvCardLabelCompact?: string;
@@ -225,6 +227,7 @@ const QUERY = `*[_type == "siteSettings"] | order(_updatedAt desc)[0] {
   wrapMaxWidth,
   panelRadius,
   buttonRadius,
+  showPagePlatformSwitcher,
   customCss,
   tvCardEyebrowHome,
   tvCardLabelCompact,
@@ -513,6 +516,7 @@ function normalizeNavLink(raw: string | undefined, fallbackHref: string): { href
 function getDefaults(): SiteSettingsData {
   return {
     showPremiereGlobally: true,
+    showPagePlatformSwitcher: false,
     footerBrand: 'Ника Моисеева',
     footerTagline: 'С любовью к музыке',
     livePanel: {
@@ -632,6 +636,7 @@ async function fetchSiteSettings(): Promise<SiteSettingsData> {
 
   return {
     showPremiereGlobally: doc.showPremiereGlobally ?? defaults.showPremiereGlobally,
+    showPagePlatformSwitcher: doc.showPagePlatformSwitcher === true,
     footerBrand: doc.footerBrand?.trim() || defaults.footerBrand,
     footerTagline: doc.footerTagline?.trim() ?? defaults.footerTagline,
     livePanel: {

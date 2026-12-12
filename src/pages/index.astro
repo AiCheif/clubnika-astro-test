@@ -3,16 +3,19 @@ import Layout from '../layouts/Layout.astro';
 import { getRepertoire } from '../lib/repertoire';
 import { getCatalogOriginals } from '../lib/sanity-releases';
 import { getHomePage } from '../lib/sanity-home';
+import { getSiteSettings } from '../lib/sanity-site-settings';
 import OriginalSongsCard from '../components/OriginalSongsCard.astro';
 import TvAppearanceCard from '../components/TvAppearanceCard.astro';
 import HomeSignsCarousel from '../components/HomeSignsCarousel.astro';
 import { getHeroLiveStats } from '../lib/hero-stats-data';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const [repertoire, catalogOriginals] = await Promise.all([
+const [repertoire, catalogOriginals, siteSettings] = await Promise.all([
   getRepertoire().catch(() => []),
   getCatalogOriginals().catch(() => []),
+  getSiteSettings(),
 ]);
+const showPagePlatformSwitcher = siteSettings.showPagePlatformSwitcher;
 const repertoireCount = repertoire.length || 734;
 const originalsCount = catalogOriginals.length > 1 ? catalogOriginals.length : 11;
 const home = await getHomePage(base, repertoireCount, originalsCount);
@@ -246,13 +249,15 @@ const heroPhotosJson = JSON.stringify(home.photos).replace(/</g, '\\u003c');
             {home.shorts.eyebrow && <div class="eyebrow">{home.shorts.eyebrow}</div>}
             <h2>{home.shorts.title}</h2>
             {home.shorts.description && <p>{home.shorts.description}</p>}
-            <div class="home-platform-controls">
-              <span class="platform-switch-label">{home.shorts.platformLabel}</span>
-              <div class="home-video-platform platform-switch" role="group" aria-label={home.shorts.platformLabel}>
-                <button type="button" data-home-video-platform="youtube" aria-pressed="false">YouTube</button>
-                <button type="button" data-home-video-platform="vk" aria-pressed="false">VK Видео</button>
+            {showPagePlatformSwitcher && (
+              <div class="home-platform-controls">
+                <span class="platform-switch-label">{home.shorts.platformLabel}</span>
+                <div class="home-video-platform platform-switch" role="group" aria-label={home.shorts.platformLabel}>
+                  <button type="button" data-home-video-platform="youtube" aria-pressed="false">YouTube</button>
+                  <button type="button" data-home-video-platform="vk" aria-pressed="false">VK Видео</button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 

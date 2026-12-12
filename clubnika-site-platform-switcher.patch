@@ -1,0 +1,157 @@
+diff --git a/src/lib/sanity-site-settings.ts b/src/lib/sanity-site-settings.ts
+--- a/src/lib/sanity-site-settings.ts
++++ b/src/lib/sanity-site-settings.ts
+@@ -79,6 +79,7 @@
+ 
+ export interface SiteSettingsData {
+   showPremiereGlobally: boolean;
++  showPagePlatformSwitcher: boolean;
+   footerBrand: string;
+   footerTagline: string;
+   livePanel: LivePanelSettings;
+@@ -162,6 +163,7 @@
+   wrapMaxWidth?: number;
+   panelRadius?: number;
+   buttonRadius?: number;
++  showPagePlatformSwitcher?: boolean;
+   customCss?: string;
+   tvCardEyebrowHome?: string;
+   tvCardLabelCompact?: string;
+@@ -225,6 +227,7 @@
+   wrapMaxWidth,
+   panelRadius,
+   buttonRadius,
++  showPagePlatformSwitcher,
+   customCss,
+   tvCardEyebrowHome,
+   tvCardLabelCompact,
+@@ -513,6 +516,7 @@
+ function getDefaults(): SiteSettingsData {
+   return {
+     showPremiereGlobally: true,
++    showPagePlatformSwitcher: false,
+     footerBrand: 'Ника Моисеева',
+     footerTagline: 'С любовью к музыке',
+     livePanel: {
+@@ -632,6 +636,7 @@
+ 
+   return {
+     showPremiereGlobally: doc.showPremiereGlobally ?? defaults.showPremiereGlobally,
++    showPagePlatformSwitcher: doc.showPagePlatformSwitcher === true,
+     footerBrand: doc.footerBrand?.trim() || defaults.footerBrand,
+     footerTagline: doc.footerTagline?.trim() ?? defaults.footerTagline,
+     livePanel: {
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -3,16 +3,19 @@
+ import { getRepertoire } from '../lib/repertoire';
+ import { getCatalogOriginals } from '../lib/sanity-releases';
+ import { getHomePage } from '../lib/sanity-home';
++import { getSiteSettings } from '../lib/sanity-site-settings';
+ import OriginalSongsCard from '../components/OriginalSongsCard.astro';
+ import TvAppearanceCard from '../components/TvAppearanceCard.astro';
+ import HomeSignsCarousel from '../components/HomeSignsCarousel.astro';
+ import { getHeroLiveStats } from '../lib/hero-stats-data';
+ 
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+-const [repertoire, catalogOriginals] = await Promise.all([
++const [repertoire, catalogOriginals, siteSettings] = await Promise.all([
+   getRepertoire().catch(() => []),
+   getCatalogOriginals().catch(() => []),
++  getSiteSettings(),
+ ]);
++const showPagePlatformSwitcher = siteSettings.showPagePlatformSwitcher;
+ const repertoireCount = repertoire.length || 734;
+ const originalsCount = catalogOriginals.length > 1 ? catalogOriginals.length : 11;
+ const home = await getHomePage(base, repertoireCount, originalsCount);
+@@ -246,12 +249,14 @@
+             {home.shorts.eyebrow && <div class="eyebrow">{home.shorts.eyebrow}</div>}
+             <h2>{home.shorts.title}</h2>
+             {home.shorts.description && <p>{home.shorts.description}</p>}
+-            <div class="home-platform-controls">
+-              <span class="platform-switch-label">{home.shorts.platformLabel}</span>
+-              <div class="home-video-platform platform-switch" role="group" aria-label={home.shorts.platformLabel}>
+-                <button type="button" data-home-video-platform="youtube" aria-pressed="false">YouTube</button>
+-                <button type="button" data-home-video-platform="vk" aria-pressed="false">VK Видео</button>
++            {showPagePlatformSwitcher && (
++              <div class="home-platform-controls">
++                <span class="platform-switch-label">{home.shorts.platformLabel}</span>
++                <div class="home-video-platform platform-switch" role="group" aria-label={home.shorts.platformLabel}>
++                  <button type="button" data-home-video-platform="youtube" aria-pressed="false">YouTube</button>
++                  <button type="button" data-home-video-platform="vk" aria-pressed="false">VK Видео</button>
++                </div>
+               </div>
+-            </div>
++            )}
+           </div>
+         </div>
+diff --git a/src/pages/videos.astro b/src/pages/videos.astro
+--- a/src/pages/videos.astro
++++ b/src/pages/videos.astro
+@@ -1,9 +1,14 @@
+ ---
+ import Layout from '../layouts/Layout.astro';
+ import { getVideosPage } from '../lib/sanity-videos-page';
++import { getSiteSettings } from '../lib/sanity-site-settings';
+ 
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+-const videosPage = await getVideosPage(base);
++const [videosPage, siteSettings] = await Promise.all([
++  getVideosPage(base),
++  getSiteSettings(),
++]);
++const showPagePlatformSwitcher = siteSettings.showPagePlatformSwitcher;
+ ---
+ <Layout
+   title={videosPage.seo.title}
+@@ -23,7 +28,7 @@
+     <script is:inline define:vars={{ base }}>if(location.hash==="#moments")location.replace(`${base}/about/#moments`);</script>
+   </Fragment>
+ 
+-  <div class="video-catalog-nav"><div class="video-platform-controls"><span class="platform-switch-label">{videosPage.platformLabel}</span><div class="platform-switch" role="group" aria-label={videosPage.platformLabel}><button type="button" data-catalog-platform="youtube" aria-pressed="false">YouTube <span class="platform-catalog-count">…</span></button><button type="button" data-catalog-platform="vk" aria-pressed="false">VK Видео <span class="platform-catalog-count">…</span></button></div></div>
++  <div class="video-catalog-nav">{showPagePlatformSwitcher && <div class="video-platform-controls"><span class="platform-switch-label">{videosPage.platformLabel}</span><div class="platform-switch" role="group" aria-label={videosPage.platformLabel}><button type="button" data-catalog-platform="youtube" aria-pressed="false">YouTube <span class="platform-catalog-count">…</span></button><button type="button" data-catalog-platform="vk" aria-pressed="false">VK Видео <span class="platform-catalog-count">…</span></button></div></div>}
+   <div class="video-tabs" role="tablist" aria-label="Мои видео"><button id="video-tab-shorts" type="button" role="tab" aria-selected="true" aria-controls="translations">{videosPage.tabShortsLabel} <span class="video-tab-count" id="shorts-tab-count">…</span></button><button id="video-tab-performances" type="button" role="tab" aria-selected="false" aria-controls="performances" tabindex="-1">{videosPage.tabPerformancesLabel} <span class="video-tab-count" id="performances-tab-count">…</span></button></div></div>
+   <p id="video-platform-notice" class="shorts-count" role="status" hidden>{videosPage.vkNotice}</p>
+   <section class="shorts-section" id="translations" role="tabpanel" aria-labelledby="video-tab-shorts">
+diff --git a/src/pages/originals/index.astro b/src/pages/originals/index.astro
+--- a/src/pages/originals/index.astro
++++ b/src/pages/originals/index.astro
+@@ -1,9 +1,14 @@
+ ---
+ import Layout from '../../layouts/Layout.astro';
+ import { getOriginalsPage } from '../../lib/sanity-originals-page';
++import { getSiteSettings } from '../../lib/sanity-site-settings';
+ 
+ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+-const originalsPage = await getOriginalsPage(base);
++const [originalsPage, siteSettings] = await Promise.all([
++  getOriginalsPage(base),
++  getSiteSettings(),
++]);
++const showPagePlatformSwitcher = siteSettings.showPagePlatformSwitcher;
+ ---
+ <Layout
+   title={originalsPage.seo.title}
+@@ -53,13 +58,15 @@
+   </section>
+   <section class="original-list">
+     <h2>{originalsPage.listTitle}</h2>
+-    <div class="original-platform-controls">
+-      <span class="platform-switch-label">{originalsPage.platformLabel}</span>
+-      <div class="platform-switch" role="group" aria-label={originalsPage.platformLabel}>
+-        <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
+-        <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
++    {showPagePlatformSwitcher && (
++      <div class="original-platform-controls">
++        <span class="platform-switch-label">{originalsPage.platformLabel}</span>
++        <div class="platform-switch" role="group" aria-label={originalsPage.platformLabel}>
++          <button type="button" data-original-platform="youtube" aria-pressed="false">YouTube</button>
++          <button type="button" data-original-platform="vk" aria-pressed="false">VK Видео</button>
++        </div>
+       </div>
+-    </div>
++    )}
+     <p id="original-platform-status" role="status" hidden></p>
+     <div id="original-grid" class="original-grid" aria-label={originalsPage.heroTitle}></div>
+   </section>
