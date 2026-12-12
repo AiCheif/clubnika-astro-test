@@ -41,7 +41,7 @@ if('serviceWorker' in navigator&&window.isSecureContext){window.addEventListener
 </script>
 <script>if(location.hash==="#catalog")location.replace("songs.html");</script>
 <script>
-// On a real reload start at the top, without changing normal anchor navigation
+// On a full page reload, start at the top without changing normal anchor navigation
 // or restoring pages from the back/forward cache.
 (()=>{
   const nav=performance.getEntriesByType?performance.getEntriesByType('navigation')[0]:null;
