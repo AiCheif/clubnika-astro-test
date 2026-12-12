@@ -21,6 +21,7 @@ interface Props {
   hideComment?: boolean;
   blocks?: PageBlocksConfig;
   liveShowOrder?: boolean;
+  noindex?: boolean;
 }
 
 const {
@@ -40,6 +41,7 @@ const {
   hideComment = false,
   blocks,
   liveShowOrder,
+  noindex = false,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -60,6 +62,8 @@ const shouldShowLiveCountdown = Boolean(blocks?.showLiveCountdown);
 const shouldShowLiveOrder = liveShowOrder ?? page !== 'songs';
 const shouldHidePlatforms = blocks ? !blocks.showPlatformLinks : hidePlatforms;
 const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
+const siteNoindex = (process.env.SITE_NOINDEX ?? import.meta.env.PUBLIC_SITE_NOINDEX ?? 'true') !== 'false';
+const robotsContent = siteNoindex ? 'noindex, nofollow' : (noindex ? 'noindex, follow' : '');
 ---
 <!doctype html>
 <html lang="ru">
@@ -68,6 +72,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>{title}</title>
   <meta name="description" content={description}>
+  {robotsContent && <meta name="robots" content={robotsContent}>}
   <link rel="canonical" href={canonicalURL}>
 
   <link rel="stylesheet" href={`${base}/css/site-cookie-consent.css?v=1`}>
@@ -201,14 +206,14 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
       </details>
     </div>
   </header>
-  <script is:inline src={`${base}/js/site-header.js?v=23`} data-page={page}></script>
+  <script is:inline src={`${base}/js/site-header.js?v=24`} data-page={page}></script>
 
   <slot name="before-main" />
 
   <main class={mainClass} data-state={mainState} data-song-slug={mainSongSlug}>
     {shouldShowPremiere && <script is:inline src={`${base}/js/site-premiere.js?v=11`}></script>}
     {shouldShowLiveCountdown && (
-      <script is:inline src={`${base}/js/site-live-panel.js?v=15`} data-show-order={shouldShowLiveOrder ? '' : undefined}></script>
+      <script is:inline src={`${base}/js/site-live-panel.js?v=16`} data-show-order={shouldShowLiveOrder ? '' : undefined}></script>
     )}
     <slot />
   </main>
@@ -227,7 +232,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   </footer>
   <script
     is:inline
-    src={`${base}/js/site-footer.js?v=8`}
+    src={`${base}/js/site-footer.js?v=9`}
     data-hide-platforms={shouldHidePlatforms ? '' : undefined}
     data-hide-comment={shouldHideComment ? '' : undefined}
   ></script>
@@ -236,7 +241,7 @@ const shouldHideComment = blocks ? !blocks.showCommentFloat : hideComment;
   <script is:inline define:vars={{ base }}>
     if (location.search.includes('sanity-preview=')) {
       const s = document.createElement('script');
-      s.src = `${base}/js/site-sanity-preview.js?v=2`;
+      s.src = `${base}/js/site-sanity-preview.js?v=3`;
       s.defer = true;
       document.head.append(s);
     }

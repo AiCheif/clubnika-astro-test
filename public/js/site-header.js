@@ -21,7 +21,7 @@
     return normalizePage(rel);
   };
   const installScript=document.createElement('script');
-  installScript.src=new URL('js/site-install.js?v=5',rootUrl).href;
+  installScript.src=new URL('js/site-install.js?v=6',rootUrl).href;
   installScript.defer=true;
   document.head.append(installScript);
 
@@ -185,34 +185,4 @@
     loadMascot();
   });
   loadMascot();
-// --- Подключение OneSignal Push ---
-  // --- Подключение OneSignal Push (режим тестирования) ---
-  const urlParams = new URLSearchParams(window.location.search);
-  
-  // Включаем/выключаем режим разработчика по параметру в URL
-  if (urlParams.get('push_test') === '1') {
-    localStorage.setItem('enable_push_test', 'true');
-  } else if (urlParams.get('push_test') === '0') {
-    localStorage.removeItem('enable_push_test');
-  }
-
-  // Запускаем OneSignal только если активирован тестовый флаг (или на localhost)
-  const isTestEnabled = localStorage.getItem('enable_push_test') === 'true' || location.hostname === 'localhost';
-
-  if (isTestEnabled && !document.querySelector('script[src*="OneSignalSDK.page.js"]')) {
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      window.OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "c0ef55e2-6d09-4ac9-8682-c89afad8222a",
-        serviceWorkerParam: { scope: "/Clubnika/" },
-        serviceWorkerPath: "/Clubnika/sw.js"
-      });
-    });
-
-    const osScript = document.createElement('script');
-    osScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
-    osScript.defer = true;
-    document.head.appendChild(osScript);
-  }
-
 })();

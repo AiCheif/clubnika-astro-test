@@ -23,6 +23,9 @@ export interface LivePanelSettings {
   onlineSubtitle: string;
   orderButtonLabel: string;
   cancelFallback: string;
+  afterStreamHours: number;
+  afterStreamVkMode: 'both' | 'vkVideo' | 'vk';
+  liveApiUrl: string;
 }
 
 export interface HeaderMenuItem {
@@ -139,6 +142,9 @@ interface RawSiteSettingsDoc {
   liveOnlineSubtitle?: string;
   liveOrderButtonLabel?: string;
   liveCancelFallback?: string;
+  liveAfterStreamHours?: number;
+  liveAfterStreamVkMode?: string;
+  liveApiUrl?: string;
   streamLinks?: RawLinkItem[];
   musicLinks?: RawLinkItem[];
   socialLinks?: RawLinkItem[];
@@ -196,6 +202,9 @@ const QUERY = `*[_type == "siteSettings"] | order(_updatedAt desc)[0] {
   liveOnlineSubtitle,
   liveOrderButtonLabel,
   liveCancelFallback,
+  liveAfterStreamHours,
+  liveAfterStreamVkMode,
+  liveApiUrl,
   streamLinks[] ${LINK_PROJECTION},
   musicLinks[] ${LINK_PROJECTION},
   socialLinks[] ${LINK_PROJECTION},
@@ -517,6 +526,9 @@ function getDefaults(): SiteSettingsData {
       onlineSubtitle: 'Присоединяйтесь к музыкальному вечеру!',
       orderButtonLabel: '♫ Заказать песню',
       cancelFallback: 'Следите за анонсами ближайшего эфира в Telegram.',
+      afterStreamHours: 12,
+      afterStreamVkMode: 'both',
+      liveApiUrl: 'https://clubnika-admin.aicheif.workers.dev/api/live-state',
     },
     platforms: null,
     liveDefaults: null,
@@ -633,6 +645,20 @@ async function fetchSiteSettings(): Promise<SiteSettingsData> {
       onlineSubtitle: doc.liveOnlineSubtitle?.trim() || defaults.livePanel.onlineSubtitle,
       orderButtonLabel: doc.liveOrderButtonLabel?.trim() || defaults.livePanel.orderButtonLabel,
       cancelFallback: doc.liveCancelFallback?.trim() || defaults.livePanel.cancelFallback,
+      afterStreamHours:
+        typeof doc.liveAfterStreamHours === 'number' &&
+        doc.liveAfterStreamHours >= 1 &&
+        doc.liveAfterStreamHours <= 168
+          ? doc.liveAfterStreamHours
+          : defaults.livePanel.afterStreamHours,
+      afterStreamVkMode:
+        doc.liveAfterStreamVkMode === 'vkVideo' || doc.liveAfterStreamVkMode === 'vk'
+          ? doc.liveAfterStreamVkMode
+          : defaults.livePanel.afterStreamVkMode,
+      liveApiUrl:
+        typeof doc.liveApiUrl === 'string' && doc.liveApiUrl.trim()
+          ? doc.liveApiUrl.trim()
+          : defaults.livePanel.liveApiUrl,
     },
     platforms,
     liveDefaults,

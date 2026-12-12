@@ -1057,6 +1057,18 @@
       onlineSubtitle: typeof doc.liveOnlineSubtitle === 'string' ? doc.liveOnlineSubtitle.trim() : '',
       orderButtonLabel: typeof doc.liveOrderButtonLabel === 'string' ? doc.liveOrderButtonLabel.trim() : '',
       cancelFallback: typeof doc.liveCancelFallback === 'string' ? doc.liveCancelFallback.trim() : '',
+      afterStreamHours:
+        typeof doc.liveAfterStreamHours === 'number' && doc.liveAfterStreamHours >= 1 && doc.liveAfterStreamHours <= 168
+          ? doc.liveAfterStreamHours
+          : 12,
+      afterStreamVkMode:
+        doc.liveAfterStreamVkMode === 'vkVideo' || doc.liveAfterStreamVkMode === 'vk'
+          ? doc.liveAfterStreamVkMode
+          : 'both',
+      liveApiUrl:
+        typeof doc.liveApiUrl === 'string' && doc.liveApiUrl.trim()
+          ? doc.liveApiUrl.trim()
+          : 'https://clubnika-admin.aicheif.workers.dev/api/live-state',
     });
     window.__nikaLivePanelRefresh?.();
 

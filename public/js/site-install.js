@@ -83,7 +83,19 @@
       action.textContent = 'Понятно';
       instructions = true;
     });
-    const checkLive = () => fetch(siteUrl('data/live.json'), { cache: 'no-store' }).then(response => { if (!response.ok) throw Error(); return response.json(); }).then(refreshLive).catch(() => {});
+    const liveApiUrl = (typeof window.NikaSiteConfig?.livePanel?.liveApiUrl === 'string' && window.NikaSiteConfig.livePanel.liveApiUrl.trim())
+      ? window.NikaSiteConfig.livePanel.liveApiUrl.trim()
+      : 'https://clubnika-admin.aicheif.workers.dev/api/live-state';
+    const checkLive = () => {
+      if (window.__nikaLiveConfig) { refreshLive(window.__nikaLiveConfig); return; }
+      const primary = liveApiUrl
+        ? fetch(liveApiUrl, { cache: 'no-store' }).then(r => { if (!r.ok) throw Error(); return r.json(); }).then(d => d?.live || d)
+        : Promise.reject();
+      primary
+        .catch(() => fetch(siteUrl('data/live.json'), { cache: 'no-store' }).then(r => { if (!r.ok) throw Error(); return r.json(); }))
+        .then(refreshLive)
+        .catch(() => {});
+    };
     checkLive();
     setInterval(checkLive, 60000);
     setTimeout(() => { ready = true; if (demo) live = false; maybeOffer(); }, demo ? 300 : 8000);

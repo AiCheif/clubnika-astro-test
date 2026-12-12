@@ -8,6 +8,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   description="Запрошенная страница не найдена или была перемещена."
   page="404"
   bodyClass="site-unified-panels not-found-page"
+  noindex={true}
   blocks={{
     showPremiere: false,
     showLiveCountdown: false,
@@ -16,7 +17,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   }}
 >
   <Fragment slot="head">
-    <meta name="robots" content="noindex, follow">
     <style is:inline>
       .not-found-card {
         max-width: 640px;

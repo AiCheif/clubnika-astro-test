@@ -87,15 +87,31 @@ if (!script.previousElementSibling?.matches('footer.wrap')) {
       }
     }
 
+    const liveApiUrl = (typeof config.livePanel?.liveApiUrl === 'string' && config.livePanel.liveApiUrl.trim())
+      ? config.livePanel.liveApiUrl.trim()
+      : 'https://clubnika-admin.aicheif.workers.dev/api/live-state';
+
+    function applyLive(raw) {
+      const data = raw && typeof raw === 'object' && raw.live && typeof raw.live === 'object' ? raw.live : raw;
+      if (!data || typeof data !== 'object') return;
+      const live = data.status === 'live' && Date.parse(data.liveUntil) > Date.now();
+      for (const link of links) {
+        link.href = (live ? safe(data.links?.[link.dataset.livePlatform], link.dataset.livePlatform) : null) || defaults.get(link);
+      }
+    }
+
+    window.addEventListener('nika:live-state', (e) => applyLive(e.detail));
+
     async function refresh() {
       try {
+        if (window.__nikaLiveConfig) { applyLive(window.__nikaLiveConfig); return; }
+        if (liveApiUrl) {
+          const hubRes = await fetch(liveApiUrl, { cache: 'no-store' }).catch(() => null);
+          if (hubRes && hubRes.ok) { applyLive(await hubRes.json()); return; }
+        }
         const response = await fetch(siteUrl('data/live.json'), { cache: 'no-store' });
         if (!response.ok) return;
-        const data = await response.json();
-        const live = data.status === 'live' && Date.parse(data.liveUntil) > Date.now();
-        for (const link of links) {
-          link.href = (live ? safe(data.links?.[link.dataset.livePlatform], link.dataset.livePlatform) : null) || defaults.get(link);
-        }
+        applyLive(await response.json());
       } catch {}
     }
 
