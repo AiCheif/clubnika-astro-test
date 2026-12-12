@@ -12,7 +12,7 @@
   const SANITY_DATASET = 'production';
 
   const ALLOWED_ORIGIN_RE =
-    /^https:\/\/([a-z0-9-]+\.sanity\.studio|(?:www\.)?sanity\.io)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+    /^https:\/\/([a-z0-9-]+\.sanity\.studio|(?:www\.)?sanity\.io|clubnika-admin\.aicheif\.workers\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
   let premiereLoaded = false;
   let liveLoaded = false;
