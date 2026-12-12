@@ -54,8 +54,8 @@ const featuredReleaseUrl = featuredRelease ? `${base}/originals/${featuredReleas
 const featuredClientRelease = featuredRelease ? toClientReleaseConfig(featuredRelease, base) : null;
 const featuredBannerCss = featuredRelease ? buildSongDesignCss(featuredRelease.slug, featuredRelease.songDesign, base, 'banner') : '';
 const catalogOriginals = rawCatalogOriginals.map((item) => toClientOriginalItem(item, base));
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
-const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://aicheif.github.io/Clubnika/');
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://clubnika.github.io/');
+const ogImageURL = resolveOgImageUrl(ogImage, base, Astro.site ?? 'https://clubnika.github.io/');
 
 const shouldShowPremiere = Boolean(blocks?.showPremiere) && siteSettings.showPremiereGlobally;
 const shouldShowLiveCountdown = Boolean(blocks?.showLiveCountdown);

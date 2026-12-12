@@ -13,7 +13,7 @@ async function readCatalog(page: Page): Promise<SongItem[]> {
 
 test.describe('Страница репертуара (/songs/)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/songs/', { waitUntil: 'networkidle' });
+    await page.goto('/songs/', { waitUntil: 'load' });
   });
 
   test('каталог загружается из #catalog-data, счётчик и пагинация корректны', async ({ page }) => {

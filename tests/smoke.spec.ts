@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// TODO: сверьте маршруты с вашей структурой src/pages/
 const CORE_ROUTES = [
   '/',
   '/about/',
@@ -8,6 +7,8 @@ const CORE_ROUTES = [
   '/songs/',
   '/news/',
   '/videos/',
+  '/signs/',
+  '/support/',
 ];
 
 async function collectErrors(page: Page) {
@@ -20,6 +21,8 @@ async function collectErrors(page: Page) {
     const text = msg.text();
     // Сетевые ошибки локального сервера и Sanity CDN отслеживаются с точным URL в failedRequests
     if (/^Failed to load resource:/i.test(text)) return;
+    // Временные сетевые сбои внешнего WebSocket в CI не считаем ошибкой вёрстки/JS страницы
+    if (/WebSocket connection to 'wss:\/\/clubnika-admin\./i.test(text)) return;
     consoleErrors.push(text);
   });
   page.on('pageerror', (err) => {
@@ -46,7 +49,7 @@ for (const route of CORE_ROUTES) {
   test(`Страница ${route}: загрузка, SEO, картинки, отсутствие скролла`, async ({ page }) => {
     const errors = await collectErrors(page);
 
-    const response = await page.goto(route, { waitUntil: 'networkidle' });
+    const response = await page.goto(route, { waitUntil: 'load' });
     expect(response?.status(), `Ожидался статус 200 для ${route}`).toBe(200);
 
     // Базовое SEO и Open Graph из Sanity
@@ -88,7 +91,7 @@ for (const route of CORE_ROUTES) {
 }
 
 test('Отдельные страницы релизов /originals/{slug}/ открываются без ошибок', async ({ page }) => {
-  await page.goto('/originals/', { waitUntil: 'networkidle' });
+  await page.goto('/originals/', { waitUntil: 'load' });
 
   const releaseLinks = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/originals/"]'))
@@ -100,7 +103,7 @@ test('Отдельные страницы релизов /originals/{slug}/ от
 
   for (const href of uniqueLinks) {
     const errors = await collectErrors(page);
-    const res = await page.goto(href, { waitUntil: 'networkidle' });
+    const res = await page.goto(href, { waitUntil: 'load' });
     expect(res?.status(), `Страница релиза ${href} не открылась`).toBe(200);
     await expect(page.locator('h1').first()).toBeVisible();
     expect(errors.pageErrors).toEqual([]);

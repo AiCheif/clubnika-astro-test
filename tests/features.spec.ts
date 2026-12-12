@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Таймер до стрима', () => {
   test('не содержит NaN, undefined или Invalid Date', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/', { waitUntil: 'load' });
     // Даём клиентскому скрипту таймера отработать хотя бы один тик
     await page.waitForTimeout(1200);
 
@@ -15,7 +15,7 @@ test.describe('Таймер до стрима', () => {
 
 test.describe('Репертуар (поиск и категории)', () => {
   test('поиск фильтрует список песен и обрабатывает пустой результат', async ({ page }) => {
-    await page.goto('/songs/', { waitUntil: 'networkidle' });
+    await page.goto('/songs/', { waitUntil: 'load' });
 
     // TODO: если поле поиска имеет конкретный id/data-testid, замените локатор
     const searchInput = page.locator('input[type="search"], input[placeholder*="Поиск" i]').first();
@@ -34,26 +34,48 @@ test.describe('Репертуар (поиск и категории)', () => {
 
 test.describe('Навигация и мобильное меню', () => {
   test('переход по пунктам меню работает', async ({ page, isMobile }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/', { waitUntil: 'load' });
 
     if (isMobile) {
-      // TODO: при необходимости замените селектор кнопки бургер-меню
-      const burger = page.locator('button[aria-label*="меню" i], button[aria-expanded], .burger, .menu-toggle').first();
-      if (await burger.isVisible()) {
-        await burger.click();
+      const menuDetails = page.locator('header.top details.site-menu');
+      const menuSummary = menuDetails.locator('summary[aria-label="Меню сайта"]');
+      if (await menuSummary.isVisible()) {
+        const isOpen = await menuDetails.evaluate((el: HTMLDetailsElement) => el.open);
+        if (!isOpen) {
+          await menuSummary.click();
+          await expect(menuDetails).toHaveJSProperty('open', true);
+        }
       }
     }
 
-    const navLink = page.locator('header a[href="/about/"], nav a[href="/about/"]').first();
-    await expect(navLink).toBeVisible();
-    await navLink.click();
-    await expect(page).toHaveURL(/\/about\/?$/);
+    // Берём первую видимую внутреннюю ссылку меню (независимо от порядка пунктов в Sanity)
+    const visibleLinks = page.locator('header.top nav.site-nav a[data-nav]:not([hidden]):not([aria-current="page"])');
+    const count = await visibleLinks.count();
+    let targetLink = null;
+    let expectedPath = '';
+
+    for (let i = 0; i < count; i++) {
+      const candidate = visibleLinks.nth(i);
+      if (!(await candidate.isVisible())) continue;
+      const href = await candidate.getAttribute('href');
+      const target = await candidate.getAttribute('target');
+      if (!href || target === '_blank' || /^https?:\/\//i.test(href) || href.startsWith('#')) continue;
+      targetLink = candidate;
+      expectedPath = new URL(href, page.url()).pathname.replace(/\/+$/, '') || '/';
+      break;
+    }
+
+    expect(targetLink, 'В шапке не найдено видимой внутренней ссылки меню').not.toBeNull();
+    await targetLink!.click();
+    await page.waitForLoadState('load');
+    const actualPath = new URL(page.url()).pathname.replace(/\/+$/, '') || '/';
+    expect(actualPath).toBe(expectedPath);
   });
 });
 
 test.describe('Цветовая тема и CSS-переменные', () => {
   test('тема из siteSettings применена и текст не сливается с фоном', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/', { waitUntil: 'load' });
 
     const { bgColor, textColor } = await page.evaluate(() => {
       const style = getComputedStyle(document.body);

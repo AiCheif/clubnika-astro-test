@@ -10,7 +10,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
       }
     });
 
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'load' });
 
     // Логотип в шапке видим и картинка реально загрузилась
     const logoImg = page.locator('header.top a.brand img.selected-logo');
@@ -59,7 +59,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
   });
 
   test('window.NikaSiteConfig и window.NikaSiteThemes заполнены данными из Sanity', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
 
     const data = await page.evaluate(() => {
       const w = window as any;
@@ -89,7 +89,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
   });
 
   test('все цветовые темы из NikaSiteThemes применяются без слияния текста с фоном', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
 
     const themeIds = await page.evaluate(() => {
       const list = (window as any).NikaSiteThemes?.list || [];
@@ -122,7 +122,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
     const jsErrors: string[] = [];
     page.on('pageerror', (err) => jsErrors.push(err.message));
 
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
     // Даём клиентскому скрипту site-live-panel.js сделать минимум один тик
     await page.waitForTimeout(1200);
 
@@ -134,7 +134,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
   });
 
   test('на странице /songs/ в site-live-panel.js отключён data-show-order', async ({ page }) => {
-    await page.goto('songs/', { waitUntil: 'networkidle' });
+    await page.goto('songs/', { waitUntil: 'domcontentloaded' });
 
     const liveScript = page.locator('main script[src*="site-live-panel.js"]');
     if ((await liveScript.count()) > 0) {
@@ -146,7 +146,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
     const jsErrors: string[] = [];
     page.on('pageerror', (err) => jsErrors.push(err.message));
 
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
 
     const footer = page.locator('footer.wrap');
     await expect(footer).toBeVisible();
@@ -174,7 +174,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
   });
 
   test('SEO-теги, canonical, PWA-манифест и иконки валидны', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
 
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
     expect(canonical).toMatch(/^https:\/\//);
@@ -198,7 +198,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
   });
 
   test('site-sanity-preview.js загружается только при параметре ?sanity-preview=', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'networkidle' });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('script[src*="site-sanity-preview.js"]')).toHaveCount(0);
 
     await page.goto('./?sanity-preview=1', { waitUntil: 'domcontentloaded' });
