@@ -80,7 +80,7 @@ test.describe('Глобальный Layout: шапка, конфиги, темы
 
     // Если есть активная премьера, ссылка на неё в меню должна совпадать со slug
     if (data.config?.featuredRelease?.slug) {
-      const premiereNav = page.locator('nav.site-nav a[href*="/originals/"]').first();
+      const premiereNav = page.locator('header a[data-nav="release"], header a.site-nav-premiere').first();
       if ((await premiereNav.count()) > 0 && (await premiereNav.isVisible())) {
         const href = await premiereNav.getAttribute('href');
         expect(href).toContain(data.config.featuredRelease.slug);
